@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Box3 } from "three";
-import { createMochi } from "./src/pets/placeholders/mochi.ts";
+import { createMochi } from "./generated/pets/placeholders/mochi.ts";
 
 test("all surfaces have finite vertices, normals and colors", () => {
   const { root } = createMochi();

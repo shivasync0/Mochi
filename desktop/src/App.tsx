@@ -3,21 +3,21 @@ import { isTauri } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PawPrint, X, Check, Rotate3d, Heart, Sparkle } from "lucide-react";
-import { mountScene } from "./engine/renderer";
-import { selection } from "./pets/loader";
-import { pets, load } from "./pets/registry";
+import { mountScene } from "../generated/engine/renderer";
+import { selection } from "../generated/pets/loader";
+import { pets, load } from "./registry";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./App.css";
 
 const key = "mochi.pet.v1";
-const portraits = import.meta.glob<string>("../characters/*/portrait.webp", {
+const portraits = import.meta.glob<string>("../generated/characters/*/portrait.webp", {
   eager: true,
   import: "default",
 });
 const portrait = (id: string) =>
-  portraits["../characters/" + id + "/portrait.webp"] ||
-  portraits["../characters/mochi/portrait.webp"];
+  portraits["../generated/characters/" + id + "/portrait.webp"] ||
+  portraits["../generated/characters/mochi/portrait.webp"];
 function initial() {
   try {
     return pets.findIndex((p) => p.id === localStorage.getItem(key));

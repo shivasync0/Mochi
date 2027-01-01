@@ -2,31 +2,31 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import * as T from "three";
-import { catalog } from "./src/pets/catalog.ts";
-import { loadPet, selection, release, readModel } from "./src/pets/loader.ts";
+import { catalog } from "./generated/pets/catalog.ts";
+import { loadPet, selection, release, readModel } from "./generated/pets/loader.ts";
 
 const configs = Object.fromEntries(
-  readdirSync("characters").map((id) => {
-    const path = "characters/" + id + "/config.json";
+  readdirSync("generated/characters").map((id) => {
+    const path = "generated/characters/" + id + "/config.json";
     return [path, JSON.parse(readFileSync(path, "utf8"))];
   }),
 );
 test("discover a seventh character without registering it", () => {
   const extra = {
-    ...configs["characters/pip/config.json"],
+    ...configs["generated/characters/pip/config.json"],
     name: "Test",
     order: 1000,
   };
   const match = catalog(
-    { ...configs, "characters/new/config.json": extra },
-    { "characters/new/model.glb": "local.glb" },
+    { ...configs, "generated/characters/new/config.json": extra },
+    { "generated/characters/new/model.glb": "local.glb" },
   ).find((p) => p.id === "new");
   assert.equal(match.model, "local.glb");
 });
 for (const profile of catalog(configs, {}).filter((p) => p.order <= 6)) {
   test(profile.name + " animates and stays in frame", async () => {
     const create = (
-      await import("./src/pets/placeholders/" + profile.placeholder + ".ts")
+      await import("./generated/pets/placeholders/" + profile.placeholder + ".ts")
     ).default;
     const pet = await loadPet(profile, new AbortController().signal, async () =>
       create(),

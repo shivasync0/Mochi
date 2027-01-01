@@ -20,5 +20,5 @@ This prototype has no dragging or custom click-through. Its 340 × 340 window ca
 - `npm run build` checks TypeScript and builds the web frontend.
 - `npm run dev` previews the scene in a browser. Only Tauri provides desktop transparency and always-on-top behavior.
 
-The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in src/pets/placeholders. See the [character guide](../README.md) for model loading and keyboard controls.
+The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in ../shared/pet-engine/pets/placeholders. See the [character guide](../README.md) for model loading and keyboard controls.
 

@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node ../shared/prepare.mjs",
+    "prebuild": "node ../shared/prepare.mjs",
+    "pretest": "node ../shared/prepare.mjs",
     "dev": "vite",
     "test": "node --test mochi.test.mjs pets.test.mjs",
     "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File run.ps1",
