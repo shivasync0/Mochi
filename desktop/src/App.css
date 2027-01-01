@@ -303,3 +303,16 @@ strong {
     top: 2px;
   }
 }
+
+button.bubble {
+  z-index: 1;
+  gap: 9px;
+}
+.bubble kbd {
+  font: inherit;
+  font-size: 12px;
+  border-radius: 5px;
+  color: #126753;
+  background: #def3e9;
+  padding: 2px 6px;
+}

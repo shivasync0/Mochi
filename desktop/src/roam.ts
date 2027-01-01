@@ -351,6 +351,10 @@ export async function roam(
         return;
       }
       if (sleeping) return;
+      if (key === "e") {
+        stage.nextExpression();
+        plan();
+      }
       if (key === "w") run("walk");
       if (key === "p") {
         const choice = pick(lastPlay, true, stage.hasTail());

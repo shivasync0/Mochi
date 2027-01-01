@@ -68,6 +68,8 @@ export default function App() {
   );
   const [height, setHeight] = useState(initialHeight);
   const [draft, setDraft] = useState(height);
+  const [canExpress, setCanExpress] = useState(false);
+  const [mood, setMood] = useState("");
   const [audio, setAudio] = useState(false);
   function toggleAudio() {
     setSound(!audio);
@@ -87,10 +89,17 @@ export default function App() {
     try {
       const view = mountScene(canvas.current!);
       stage.current = view;
-      const select = selection(load, view.show, (e) => {
-        console.error(e);
-        setFailed(true);
-      });
+      const select = selection(
+        load,
+        (pet) => {
+          view.show(pet);
+          setCanExpress(view.expressions().length > 0);
+        },
+        (e) => {
+          console.error(e);
+          setFailed(true);
+        },
+      );
       choose.current = select;
       return () => {
         void select();
@@ -103,6 +112,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (choose.current) {
+      setMood("");
       setFailed(false);
       void choose.current(pet);
     }
@@ -138,6 +148,11 @@ export default function App() {
       .catch(console.error);
     return () => controller.abort();
   }, [open, pet, height]);
+  useEffect(() => {
+    if (!mood) return;
+    const timer = window.setTimeout(() => setMood(""), 2750);
+    return () => clearTimeout(timer);
+  }, [mood]);
   function close() {
     setDraft(height);
     if (open && saved >= 0) {
@@ -165,6 +180,8 @@ export default function App() {
         return;
       if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
       if (timer?.working && e.key !== "Escape") return;
+      if (open && e.key.toLowerCase() === "e")
+        setMood(stage.current?.nextExpression() ?? "");
       if (e.key.toLowerCase() === "s") toggleAudio();
       if (e.key === "Escape") close();
       if (e.key.toLowerCase() === "c") setOpen(true);
@@ -196,7 +213,19 @@ export default function App() {
             </div>
             <Sparkle className="star a" fill="currentColor" />
             <Sparkle className="star b" fill="currentColor" />
-            <span className="bubble">{pet.dialogue.greeting[0]}</span>
+            {canExpress ? (
+              <button
+                className="bubble"
+                aria-label="Next expression"
+                title="Next expression (E)"
+                onClick={() => setMood(stage.current?.nextExpression() ?? "")}
+              >
+                {mood || pet.dialogue.greeting[0]}
+                <kbd>E</kbd>
+              </button>
+            ) : (
+              <span className="bubble">{pet.dialogue.greeting[0]}</span>
+            )}
           </>
         )}
         {timer && !open && <span className="timer">{timer.text}</span>}
