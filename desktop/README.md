@@ -22,3 +22,7 @@ This prototype has no dragging or custom click-through. Its 340 × 340 window ca
 
 The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in ../shared/pet-engine/pets/placeholders. See the [character guide](../README.md) for model loading and keyboard controls.
 
+
+## Play and sound
+
+Tap a pet once per second to cycle through a double hop, spin, bow and wiggle. Dragging the chooser preview still rotates it. Sound starts off each launch. Click the speaker in the chooser or press S in the focused app to toggle it. Choose a pet or tap one to hear short bubble effects.

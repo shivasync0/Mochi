@@ -14,7 +14,7 @@ npm ci
 npm start
 ```
 
-Click the pet to focus its window. Use **←** and **→** to cycle through pets, or jump to one with the number row.
+Click the pet to focus its window. Tap again for different reactions. Press **S** to toggle sounds. Use **←** and **→** to cycle through pets, or jump to one with the number row.
 
 | Key | Pet | Look for |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-Visit [localhost:3000](http://localhost:3000). Clicking a pet on the website updates the live preview. Only the Windows app saves your choice.
+Visit [Home](http://localhost:3000) or [Features](http://localhost:3000/features). Play the four interactive previews and enable the speaker icon for optional sounds. Clicking a pet on the website updates the live preview. Only the Windows app saves your choice.
 
 ![Homepage](home.png)
 
@@ -59,4 +59,5 @@ The loader starts the **idle** clip. Reserve the exact clip names `idle`, `walk`
 For an absent or unreadable model, set `placeholder` to `mochi`, `byte`, `noodle`, `pip`, `ziggy` or `ember`. Unknown placeholders use Mochi. No model files are needed for the six built-in pets. Use original or commercially licensed assets only.
 
 The catalog holds profile data and model URLs. Only the selected pet is instantiated. Switching detaches the previous scene and disposes its GPU resources before loading the next. The browser may cache downloaded code and assets.
+
 
