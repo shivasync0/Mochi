@@ -4,6 +4,7 @@
   "personality": "Patient and studious",
   "order": 4,
   "placeholder": "pip",
+  "about": "Pip is a patient reading buddy who likes late nights, quiet libraries, and thinking things through.",
   "scale": 1,
   "walkSpeed": 38,
   "dialogue": {

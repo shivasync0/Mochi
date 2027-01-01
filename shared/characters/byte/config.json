@@ -4,6 +4,7 @@
   "personality": "Precise and curious",
   "order": 2,
   "placeholder": "byte",
+  "about": "Byte likes a tidy desk and a good puzzle. Every solved bug deserves a little antenna wiggle.",
   "scale": 0.98,
   "walkSpeed": 62,
   "dialogue": {
