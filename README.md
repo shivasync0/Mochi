@@ -25,7 +25,7 @@ Click the pet to focus its window. Use **←** and **→** to cycle through pets
 | 5 | Ziggy | Ear flicks and a wagging tail |
 | 6 | Ember | Stretching wings |
 
-Press **Esc** to quit. The prototype starts with Mochi each time. A visual chooser and saved selection are planned for the next step.
+Press **Esc** to quit. The first launch opens the chooser. Drag the preview to rotate it, tap to play, and confirm to save your selection locally. Right-click your pet or press C to reopen the chooser. Escape cancels changes. In desktop mode the keyboard shortcuts switch and save immediately.
 
 [Windows setup and testing](desktop/README.md)
 

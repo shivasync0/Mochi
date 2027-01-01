@@ -1,59 +1,210 @@
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { PawPrint, X, Check, Rotate3d, Heart, Sparkle } from "lucide-react";
 import { mountScene } from "./engine/renderer";
 import { selection } from "./pets/loader";
 import { pets, load } from "./pets/registry";
+import "@fontsource-variable/fredoka";
+import "@fontsource-variable/nunito";
 import "./App.css";
 
+const key = "mochi.pet.v1";
+const portraits = import.meta.glob<string>("../characters/*/portrait.webp", {
+  eager: true,
+  import: "default",
+});
+const portrait = (id: string) =>
+  portraits["../characters/" + id + "/portrait.webp"] ||
+  portraits["../characters/mochi/portrait.webp"];
+function initial() {
+  try {
+    return pets.findIndex((p) => p.id === localStorage.getItem(key));
+  } catch {
+    return -1;
+  }
+}
+const tints = [
+  "#ffe0bd",
+  "#dbeaff",
+  "#ffdce4",
+  "#ffeac8",
+  "#ffdfc1",
+  "#ebddff",
+];
 export default function App() {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const [saved, setSaved] = useState(initial);
+  const [index, setIndex] = useState(Math.max(0, saved));
+  const [open, setOpen] = useState(saved < 0);
   const [failed, setFailed] = useState(false);
+  const [warning, setWarning] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<ReturnType<typeof mountScene> | null>(null);
+  const choose = useRef<ReturnType<typeof selection> | null>(null);
+  const drag = useRef({ start: 0, x: 0 });
+  const pet = pets[index];
   useEffect(() => {
-    let index = 0;
-    function fail(error: unknown) {
-      console.error(error);
+    try {
+      const view = mountScene(canvas.current!);
+      stage.current = view;
+      const select = selection(load, view.show, (e) => {
+        console.error(e);
+        setFailed(true);
+      });
+      choose.current = select;
+      return () => {
+        void select();
+        view.dispose();
+        stage.current = null;
+      };
+    } catch {
       setFailed(true);
     }
-    let stage: ReturnType<typeof mountScene> | undefined;
-    try {
-      stage = mountScene(canvas.current!);
-    } catch (error) {
-      fail(error);
-    }
-    const select = selection(load, (pet) => stage?.show(pet), fail);
-    function switchTo(i: number) {
-      if (!stage || !pets.length) {
-        setFailed(true);
-        return;
-      }
-      index = (i + pets.length) % pets.length;
-      canvas.current!.ariaLabel = pets[index].name;
-      setFailed(false);
-      void select(pets[index]);
-    }
-    function key(e: KeyboardEvent) {
-      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-      if (e.key === "Escape" && isTauri()) void getCurrentWindow().close();
-      if (e.key === "ArrowRight") switchTo(index + 1);
-      if (e.key === "ArrowLeft") switchTo(index - 1);
-      if (/^[1-9]$/.test(e.key) && Number(e.key) <= pets.length)
-        switchTo(Number(e.key) - 1);
-    }
-    window.addEventListener("keydown", key);
-    switchTo(0);
-    return () => {
-      window.removeEventListener("keydown", key);
-      void select();
-      stage?.dispose();
-    };
   }, []);
+  useEffect(() => {
+    if (choose.current) {
+      setFailed(false);
+      void choose.current(pet);
+    }
+  }, [pet]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    const win = getCurrentWindow();
+    const scale = Math.min(
+      1,
+      screen.availWidth / 900,
+      screen.availHeight / 610,
+    );
+    const size = open
+      ? new LogicalSize(Math.floor(880 * scale), Math.floor(578 * scale))
+      : new LogicalSize(340, 340);
+    void win
+      .setSize(size)
+      .then(() => win.center())
+      .catch(console.error);
+  }, [open]);
+  function close() {
+    if (open && saved >= 0) {
+      setIndex(saved);
+      setOpen(false);
+    } else if (isTauri()) void getCurrentWindow().close();
+  }
+  function confirm(i: number) {
+    try {
+      localStorage.setItem(key, pets[i].id);
+      setWarning(false);
+    } catch {
+      setWarning(true);
+    }
+    setSaved(i);
+    setIndex(i);
+    setOpen(false);
+  }
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+      if (e.key === "Escape") close();
+      if (e.key.toLowerCase() === "c") setOpen(true);
+      let i = -1;
+      if (e.key === "ArrowLeft") i = (index + pets.length - 1) % pets.length;
+      if (e.key === "ArrowRight") i = (index + 1) % pets.length;
+      if (/^[1-9]$/.test(e.key)) i = Number(e.key) - 1;
+      if (i >= 0 && i < pets.length) open ? setIndex(i) : confirm(i);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   return (
-    <>
-      {failed && (
-        <p>Couldn't load your pet. Try the arrow keys or press Esc to exit.</p>
+    <main
+      className={open ? "chooser" : "mini"}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setOpen(true);
+      }}
+    >
+      <section
+        className="stage"
+        style={{ backgroundColor: open ? tints[index % 6] : "transparent" }}
+      >
+        {open && (
+          <>
+            <div className="brand" data-tauri-drag-region="">
+              <PawPrint size={23} fill="currentColor" /> Mochi
+            </div>
+            <Sparkle className="star a" fill="currentColor" />
+            <Sparkle className="star b" fill="currentColor" />
+            <span className="bubble">{pet.dialogue.greeting[0]}</span>
+          </>
+        )}
+        <canvas
+          ref={canvas}
+          aria-label={pet.name + " interactive preview"}
+          hidden={failed}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            drag.current = { start: e.clientX, x: e.clientX };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (open && e.currentTarget.hasPointerCapture(e.pointerId)) {
+              stage.current?.rotate((e.clientX - drag.current.x) * 0.016);
+              drag.current.x = e.clientX;
+            }
+          }}
+          onPointerUp={(e) => {
+            if (Math.abs(e.clientX - drag.current.start) < 5)
+              stage.current?.react();
+          }}
+        />
+        {failed && (
+          <img className="still" src={portrait(pet.id)} alt={pet.name} />
+        )}
+        {open && (
+          <small>
+            <Rotate3d size={18} />
+            {failed ? "Still preview" : "Drag to rotate · Tap to play"}
+          </small>
+        )}
+      </section>
+      {open && (
+        <section className="panel">
+          <button className="close" aria-label="Close" onClick={close}>
+            <X size={20} />
+          </button>
+          <header data-tauri-drag-region="">
+            <h1>Choose your pet</h1>
+            <p>Who’s keeping you company today?</p>
+          </header>
+          <div className="cards">
+            {pets.map((p, i) => (
+              <button
+                key={p.id}
+                aria-pressed={i === index}
+                onClick={() => setIndex(i)}
+              >
+                <img src={portrait(p.id)} alt="" />
+                {p.name}
+                {i === index && <Check size={17} />}
+              </button>
+            ))}
+          </div>
+          <div className="bio" aria-live="polite">
+            <strong>{pet.species || pet.name}</strong>
+            <p>{pet.personality}</p>
+          </div>
+          <button className="confirm" onClick={() => confirm(index)}>
+            <Heart size={20} fill="currentColor" />
+            Choose {pet.name}
+          </button>
+        </section>
       )}
-      <canvas ref={canvas} onContextMenu={(e) => e.preventDefault()} />
-    </>
+      {warning && (
+        <div role="alert">
+          Couldn’t save your choice for next time.
+          <button onClick={() => setWarning(false)}>OK</button>
+        </div>
+      )}
+    </main>
   );
 }

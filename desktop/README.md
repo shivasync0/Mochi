@@ -6,13 +6,13 @@ The launcher uses the installed compiler with a Windows SDK extracted from Micro
 
 ## Check the window
 
-1. Wait for the red panda to appear in the middle of the desktop.
+1. On first launch, click a portrait and drag the preview to rotate. Click Choose. Right-click the desktop pet or press C to reopen. Escape cancels a new preview. Restart to check the last confirmed pet returns.
 2. Place a light or dark application behind Mochi. Check for a transparent background, a soft shadow and no frame. Switching to another app should leave Mochi visible.
 3. Watch for 15 seconds. Look for breathing, blinks, small head movements, ear twitches and a swaying tail.
 4. Click the pet. Try keys 1 through 6 and both arrow keys. Switch quickly and confirm only the last selection remains visible.
 5. Press Escape to close. Alt+F4 also works when focused.
 
-This prototype has no dragging or custom click-through. Its 340 × 340 window can intercept clicks. The procedural pet is a stand-in for the final GLB. All character geometry and colors are generated in the app. No telemetry or user storage is implemented.
+This prototype has no dragging or custom click-through. Its 340 × 340 window can intercept clicks. The procedural pet is a stand-in for the final GLB. All character geometry and colors are generated in the app. Only the selected pet ID is saved in local storage. No telemetry is implemented.
 
 ## Development
 
