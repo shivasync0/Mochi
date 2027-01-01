@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Mochi",
-        "width": 340,
-        "height": 340,
+        "width": 208,
+        "height": 181,
         "center": true,
         "transparent": true,
         "decorations": false,

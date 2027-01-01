@@ -35,6 +35,8 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 30);
   camera.position.set(0.432, 2.45, 10);
   camera.lookAt(0.432, 1.54, 0);
+  let desiredHeight: number | undefined,
+    standingHeight = 3.2;
   function resize() {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     const aspect = canvas.clientWidth / canvas.clientHeight;
@@ -45,7 +47,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     camera.right = h * aspect;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(
-      Math.min(2, Math.max(1.25, window.devicePixelRatio)),
+      desiredHeight
+        ? window.devicePixelRatio
+        : Math.min(2, Math.max(1.25, window.devicePixelRatio)),
     );
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   }
@@ -165,6 +169,8 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     last = performance.now();
   function draw(now: number) {
     if (document.hidden || !pet) return;
+    if (desiredHeight && renderer.getPixelRatio() !== window.devicePixelRatio)
+      resize();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     elapsed += dt;
     last = now;
@@ -188,7 +194,12 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const sideOn = pet.follow && (action === "walk" || action === "sleep");
     framing = T.MathUtils.clamp(framing + (sideOn ? 1 : -1) * 4 * dt, 0, 1);
     const margin = T.MathUtils.smoothstep(framing, 0, 1);
-    const fit = 1 - 0.074 * margin;
+    const size =
+      desiredHeight && canvas.clientHeight
+        ? (desiredHeight * (2 * camera.top)) /
+          (standingHeight * canvas.clientHeight)
+        : 1;
+    const fit = size * (1 - 0.074 * margin);
     const stride =
       ((pet.stride ?? 0.6) * pet.root.scale.x * fit * canvas.clientHeight) /
       (2 * camera.top);
@@ -312,6 +323,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    desktopHeight(height?: number) {
+      desiredHeight = height;
+      resize();
+    },
     play,
     land,
     perform,
@@ -382,8 +397,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       framing = 0;
       preview = posePreview(pet);
       layer = expression(pet.root);
+      if (!pet.play) pet.update(0);
       pet.root.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(pet.root, true);
+      standingHeight = Math.max(0.01, bounds.max.y - bounds.min.y);
       camera.position.x = (bounds.min.x + bounds.max.x) / 2;
       shadow.position.x = camera.position.x * 0.54;
       pivot.position.x = camera.position.x;

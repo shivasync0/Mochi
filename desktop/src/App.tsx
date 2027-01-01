@@ -1,3 +1,10 @@
+import {
+  petHeight,
+  defaultHeight,
+  minHeight,
+  maxHeight,
+  frameFor,
+} from "./size";
 import { roam } from "./roam";
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -21,6 +28,14 @@ import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./App.css";
 
+const sizeKey = "mochi.height.v1";
+function initialHeight() {
+  try {
+    return petHeight(localStorage.getItem(sizeKey));
+  } catch {
+    return defaultHeight;
+  }
+}
 const key = "mochi.pet.v1";
 const portraits = import.meta.glob<string>(
   "../generated/characters/*/portrait.webp",
@@ -51,6 +66,8 @@ export default function App() {
   const [timer, setTimer] = useState<{ working: boolean; text: string } | null>(
     null,
   );
+  const [height, setHeight] = useState(initialHeight);
+  const [draft, setDraft] = useState(height);
   const [audio, setAudio] = useState(false);
   function toggleAudio() {
     setSound(!audio);
@@ -91,6 +108,7 @@ export default function App() {
     }
   }, [pet]);
   useEffect(() => {
+    stage.current?.desktopHeight(open ? undefined : height);
     if (!isTauri()) return;
     const win = getCurrentWindow();
     const scale = Math.min(
@@ -98,9 +116,10 @@ export default function App() {
       screen.availWidth / 900,
       screen.availHeight / 610,
     );
+    const frame = frameFor(height);
     const size = open
       ? new LogicalSize(Math.floor(880 * scale), Math.floor(578 * scale))
-      : new LogicalSize(340, 340);
+      : new LogicalSize(frame.width, frame.height);
     const controller = new AbortController();
     void win
       .setSize(size)
@@ -118,8 +137,9 @@ export default function App() {
       })
       .catch(console.error);
     return () => controller.abort();
-  }, [open, pet]);
+  }, [open, pet, height]);
   function close() {
+    setDraft(height);
     if (open && saved >= 0) {
       setIndex(saved);
       setOpen(false);
@@ -128,17 +148,21 @@ export default function App() {
   function confirm(i: number) {
     try {
       localStorage.setItem(key, pets[i].id);
+      localStorage.setItem(sizeKey, String(draft));
       setWarning(false);
     } catch {
       setWarning(true);
     }
     sound("finish");
+    setHeight(draft);
     setSaved(i);
     setIndex(i);
     setOpen(false);
   }
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement && e.key.startsWith("Arrow"))
+        return;
       if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
       if (timer?.working && e.key !== "Escape") return;
       if (e.key.toLowerCase() === "s") toggleAudio();
@@ -265,6 +289,19 @@ export default function App() {
             <strong>{pet.species || pet.name}</strong>
             <p>{pet.personality}</p>
           </div>
+          <label className="petSize">
+            Desktop height
+            <input
+              type="range"
+              min={minHeight}
+              max={maxHeight}
+              value={draft}
+              aria-label="Desktop height"
+              aria-valuetext={draft + " pixels"}
+              onChange={(e) => setDraft(petHeight(e.target.value))}
+            />
+            <output>{draft} px</output>
+          </label>
           <button className="confirm" onClick={() => confirm(index)}>
             <Heart size={20} fill="currentColor" />
             Choose {pet.name}

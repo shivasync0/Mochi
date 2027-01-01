@@ -1,3 +1,4 @@
+import { frameFor, petHeight } from "./src/size.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -198,4 +199,13 @@ test("a sniff pauses travel on a support phase and resumes without a step jump",
   assert.equal(at(pauseAt + 2.28), planted);
   assert.ok(at(pauseAt + 2.31) - planted < 0.001);
   assert.equal(at(10), 210);
+});
+
+test("saved heights stay within range and logical frames leave room for motion", () => {
+  assert.equal(petHeight(null), 128);
+  assert.equal(petHeight("broken"), 128);
+  assert.equal(petHeight(-3), 96);
+  assert.equal(petHeight("158"), 158);
+  assert.equal(petHeight("201"), 200);
+  assert.deepEqual(frameFor(128), { width: 208, height: 181 });
 });
