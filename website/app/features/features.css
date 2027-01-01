@@ -1,0 +1,429 @@
+.features {
+  min-height: 100vh;
+  padding: 125px 0 68px;
+  background: radial-gradient(
+    ellipse 70% 450px at 50% -50px,
+    var(--sky),
+    transparent
+  );
+}
+.features .wrap {
+  max-width: 1060px;
+}
+.intro {
+  margin-bottom: 40px;
+}
+.intro > span,
+.devNote > span {
+  display: inline-block;
+  background: var(--card);
+  color: var(--teal);
+  font-size: 14px;
+  border-radius: 30px;
+  padding: 6px 16px;
+  font-weight: 900;
+  letter-spacing: 0.035em;
+}
+.intro h1 {
+  font-size: clamp(42px, 5vw, 68px);
+  margin: 14px 0;
+}
+.intro p {
+  max-width: 600px;
+  margin: auto;
+  font-size: 18px;
+  text-wrap: balance;
+}
+.demos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+}
+.demo {
+  border-radius: 32px;
+  background: var(--paper);
+  box-shadow: 0 7px 0 var(--card);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  --wash: #ffdfb1;
+  --tone: #c74f25;
+}
+.xp {
+  --wash: #eadcff;
+  --tone: #7954b8;
+}
+.streak {
+  --wash: #ffe0dc;
+  --tone: #d65139;
+}
+.reminder {
+  --wash: #ccece1;
+  --tone: #187467;
+}
+.illustration {
+  background: var(--wash);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(192px, 18vw, 230px);
+  isolation: isolate;
+  overflow: hidden;
+  color: #462927;
+}
+.night .illustration {
+  background: color-mix(in srgb, var(--wash) 24%, var(--paper));
+}
+.illustration:before,
+.illustration:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: -39%;
+  width: 110%;
+  left: -9%;
+  height: 60%;
+  background: #ffffff54;
+  border-radius: 50%;
+}
+.illustration:after {
+  left: 51%;
+  bottom: -33%;
+  background: #ffffff34;
+}
+.illustration img {
+  width: 47%;
+  object-fit: contain;
+  height: 85%;
+  transform: translateY(6%);
+  transform-origin: center bottom;
+}
+.glitter {
+  position: absolute;
+  right: 6%;
+  top: 18%;
+  color: var(--tone);
+  width: 29px;
+  height: 29px;
+}
+.night .glitter {
+  color: var(--ink);
+}
+.readout {
+  width: 42%;
+  display: grid;
+  place-items: center;
+}
+.illustration b {
+  position: absolute;
+  top: 6%;
+  right: 12%;
+  background: white;
+  border-radius: 20px;
+  padding: 5px 14px;
+  transform: rotate(4deg);
+  font-size: 15px;
+  box-shadow: 0 3px #39201418;
+}
+.dial,
+.ticket {
+  background: #fffcf6;
+  box-shadow:
+    0 6px 0 #71371016,
+    0 14px 25px #7137100d;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.dial {
+  width: min(80%, 146px);
+  aspect-ratio: 1;
+  align-items: center;
+  border-radius: 50%;
+  position: relative;
+}
+.dial svg {
+  width: 93%;
+  position: absolute;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #f0e2d2;
+  stroke-width: 7;
+}
+.dial circle + circle {
+  stroke: var(--tone);
+  stroke-linecap: round;
+}
+.finished .dial circle + circle {
+  stroke: #147567;
+}
+.dial strong,
+.ticket span {
+  font: 560 clamp(24px, 2.6vw, 36px) "Fredoka Variable";
+}
+.dial span,
+.ticket small {
+  font-size: 14px;
+  font-weight: 800;
+  color: #795a51;
+}
+.ticket {
+  width: 94%;
+  max-width: 190px;
+  padding: 20px;
+  border-radius: 23px;
+  transform: rotate(-4deg);
+}
+.ticket span,
+.demo h2,
+.controls,
+.controls button,
+.devNote,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ticket span {
+  font-size: 22px;
+}
+.meter,
+.timeline {
+  height: 12px;
+  border-radius: 20px;
+  background: #ebdfd5;
+  overflow: hidden;
+  margin: 12px 0 5px;
+}
+.meter div,
+.timeline i {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  border-radius: 20px;
+}
+.week {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 10px;
+}
+.week i {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  background: #efdfd4;
+  border-radius: 50%;
+  margin-top: 3px;
+}
+.week .filled {
+  background: var(--tone);
+  color: white;
+}
+.note span {
+  font-size: 17px;
+  color: var(--tone);
+  margin-bottom: 8px;
+}
+.note strong {
+  font-weight: 900;
+  font-size: 19px;
+}
+.demoText {
+  padding: 24px 30px 28px;
+}
+.demoText h2,
+.devNote h2 {
+  font-size: 28px;
+}
+.demoText h2 svg {
+  color: var(--tone);
+}
+.night .demoText h2 svg {
+  color: var(--accent);
+}
+.demoText p,
+.devNote p {
+  font-size: 17px;
+}
+.demoText p {
+  min-height: 3.1em;
+}
+.controls {
+  gap: 14px;
+  margin-top: 16px;
+}
+.controls button {
+  background: #0b7065;
+  color: white;
+  border-radius: 24px;
+  justify-content: center;
+  font-size: 16px;
+  min-width: 138px;
+  padding: 11px 14px;
+}
+.controls button:hover {
+  background: #07594f;
+}
+.controls span {
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.timeline {
+  flex: 1;
+  margin: 0;
+  background: var(--line);
+  height: 6px;
+}
+.timeline i {
+  background: var(--teal);
+}
+.devNote {
+  margin: 38px 0 30px;
+  gap: 22px;
+  background: var(--card);
+  border-radius: 26px;
+  padding: 30px;
+}
+.devNote h2 {
+  margin-bottom: 3px;
+}
+.devNote > span {
+  margin-left: auto;
+  background: var(--paper);
+  white-space: nowrap;
+}
+.devIcon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+}
+.back {
+  color: var(--teal);
+  justify-content: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running img {
+    animation: study 1.35s infinite ease-in-out;
+  }
+  .xp.running img,
+  .streak.running img {
+    animation: cheer 0.84s infinite ease-in-out;
+  }
+  .reminder.running .ticket {
+    animation: nudge 1s infinite;
+  }
+  .finished img {
+    animation: cheer 0.53s ease 2;
+  }
+  .finished b,
+  .finished .ticket,
+  .finished .dial,
+  .week .filled {
+    animation: appear 0.42s ease;
+  }
+  @keyframes study {
+    50% {
+      transform: translateY(6%) rotate(5deg);
+    }
+  }
+  @keyframes cheer {
+    50% {
+      transform: translateY(-4%) rotate(-5deg);
+    }
+  }
+  @keyframes nudge {
+    25% {
+      transform: rotate(-9deg);
+    }
+    55% {
+      transform: rotate(4deg);
+    }
+  }
+  @keyframes appear {
+    from {
+      scale: 0.72;
+      opacity: 0;
+    }
+    70% {
+      scale: 1.05;
+    }
+  }
+}
+@media (max-width: 950px) {
+  .demos {
+    gap: 18px;
+  }
+  .demoText {
+    padding: 22px;
+  }
+  .ticket {
+    padding: 14px;
+  }
+  .ticket span {
+    font-size: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .features {
+    padding-top: 98px;
+  }
+  .features .wrap {
+    max-width: 510px;
+  }
+  .demos {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .intro {
+    margin-bottom: 28px;
+  }
+  .intro p,
+  .demoText p,
+  .devNote p {
+    font-size: 16px;
+  }
+  .demoText p {
+    min-height: 0;
+  }
+  .devNote {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+  .devNote > span {
+    margin: 0;
+  }
+  .dial strong {
+    font-size: 26px;
+  }
+  .week i {
+    width: 17px;
+    height: 17px;
+  }
+  .illustration {
+    height: clamp(165px, 50vw, 215px);
+  }
+}
+@media (max-width: 375px) {
+  .ticket {
+    padding: 11px;
+  }
+  .ticket span,
+  .note strong {
+    font-size: 15px;
+  }
+  .dial strong {
+    font-size: 21px;
+  }
+  .dial span,
+  .ticket small {
+    font-size: 12px;
+  }
+  .demoText h2 {
+    font-size: 24px;
+  }
+}
