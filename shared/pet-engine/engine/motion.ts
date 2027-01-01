@@ -78,6 +78,7 @@ export function follow(root: T.Object3D) {
       action: Action,
       force: number,
       settled = false,
+      load = 0,
     ) {
       nodes.forEach((n, i) => {
         base[i].q.copy(n.quaternion);
@@ -146,7 +147,11 @@ export function follow(root: T.Object3D) {
         head.rotateX(0.133 * hy + 0.018 * Math.sin(phase - 0.34));
         head.rotateZ(-0.038 * body);
       }
-      if (chest && !supported) chest.rotateY(0.081 * body);
+      if (chest && !supported) {
+        chest.rotateY(0.081 * body);
+        chest.rotateZ(0.084 * load);
+        chest.scale.y *= 1 - 0.048 * Math.abs(load);
+      }
       for (const eye of eyes)
         if (eye) {
           eye.position.x += 0.044 * gx - 0.014 * hx;
@@ -154,7 +159,7 @@ export function follow(root: T.Object3D) {
         }
       ears.forEach((n, i) => {
         const flick = earspring[i].tick(
-          force * 0.48 + neckX.v * (i ? 0.014 : -0.012),
+          (force - 0.18 * load) * 0.48 + neckX.v * (i ? 0.014 : -0.012),
           dt,
         );
         n?.rotateZ(flick * (i ? -1 : 1));
@@ -163,7 +168,7 @@ export function follow(root: T.Object3D) {
         (1 - calm) *
         (0.043 * Math.sin(0.91 * t + 0.28 * Math.sin(phase)) +
           0.022 * Math.sin(2.31 * t));
-      let bend = force * 0.23 + neckX.v * 0.013 + balance;
+      let bend = (force - 0.21 * load) * 0.23 + neckX.v * 0.013 + balance;
       tail.forEach((n, i) => {
         bend = plume[i].tick(bend, dt);
         n?.rotateY(T.MathUtils.clamp(bend, -0.085, 0.085));
@@ -201,6 +206,7 @@ export function posePreview(pet: Companion) {
     x: number,
     y: number,
     realTime = t,
+    load = 0,
   ) => {
     if (!head || !body) return;
     if (clock > next) {
@@ -254,10 +260,17 @@ export function posePreview(pet: Companion) {
       damping *
       (0.083 * wave * walk +
         0.1 * joy +
-        0.11 * picked * Math.sin(5 * t) -
+        0.11 * picked * Math.sin(5 * t) +
+        0.066 * load -
         body.rotation.z);
     body.scale.x = 1 + squash * 0.53 + 0.072 * sleep;
-    body.scale.y *= 1 - 0.17 * sleep - 0.1 * sit - squash + 0.055 * jump;
+    body.scale.y *=
+      1 -
+      0.035 * Math.abs(load) -
+      0.17 * sleep -
+      0.1 * sit -
+      squash +
+      0.055 * jump;
 
     gait?.(
       circling || action === "walk",

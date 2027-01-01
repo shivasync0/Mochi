@@ -123,7 +123,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
         play("idle");
       last = t;
     },
-    follow(t, dt, x, y, action, force) {
+    follow(t, dt, x, y, action, force, load) {
       tracking.apply(
         t,
         dt,
@@ -132,6 +132,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
         action,
         force,
         !!bed && current === bed && bed.paused,
+        load,
       );
     },
     stride: Number(scene.children[0]?.userData.stride) || 0.6,

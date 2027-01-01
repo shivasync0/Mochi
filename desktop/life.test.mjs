@@ -1,3 +1,4 @@
+import {turnPrep,impact} from "./generated/engine/gait.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -46,3 +47,15 @@ test("breathing continues in a held sit and a paused walk keeps the paws still",
  release(pet);
 });
 
+
+test("a directional glance and weight shift precede a turn and impact is bounded",()=>{
+ for(const side of [-1,1]){
+   assert.equal(turnPrep(.04,side).gaze,side);
+   assert.equal(turnPrep(.18,side).turn,false);
+   assert.equal(turnPrep(.18,side).load,side);
+   assert.equal(turnPrep(.2,side).turn,true);
+   assert.ok(Math.abs(turnPrep(.5,side).load)<.001);
+ }
+ assert.ok(impact(80)<impact(800));
+ assert.equal(impact(1200),impact(3000));
+});

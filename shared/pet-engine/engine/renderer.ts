@@ -1,5 +1,5 @@
 import { faceRig, moodFor, moods, type Mood } from "./face.ts";
-import { stroll } from "./gait.ts";
+import { stroll, turnPrep, impact } from "./gait.ts";
 import { expression, duration, type Moment } from "./personality.ts";
 import { Spring, posePreview, type Action } from "./motion.ts";
 import * as T from "three";
@@ -15,6 +15,7 @@ export interface Companion {
     y: number,
     action: Action,
     force: number,
+    load?: number,
   ) => void;
   play?(name: (typeof import("../pets/loader").clips)[number]): void;
   root: T.Group;
@@ -119,6 +120,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   let moment: { name: Moment; since: number; side: number } | undefined;
   let walking: {
     direction: number;
+    since: number;
     progress?: ReturnType<typeof stroll>;
     speed: number;
     pause?: "sniff" | "survey";
@@ -162,9 +164,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     moment = { name, since: elapsed, side };
     jump = -1;
   }
-  function land() {
+  function land(speed = 780) {
     play("idle");
-    landing.v = -2.4;
+    landing.v = -impact(speed);
+    swingSpring.v *= 0.38;
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -182,17 +185,22 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     if (airborne) {
       vy -= 10 * dt;
       altitude += vy * dt;
-      if (altitude <= 0) land();
+      if (altitude <= 0) land(vy * 185);
     }
     if (moment && elapsed - moment.since >= duration[moment.name]) {
       if (moment.name === "doze") play("sit");
       else play("idle");
     }
     // Turn first, then start stride and displacement together.
-    const target = yaw + (pet.follow || walking ? 0 : 0.07 * lookX);
+    const prep =
+      walking && action !== "walk"
+        ? turnPrep(elapsed - walking.since, walking.direction)
+        : undefined;
+    const target =
+      (prep && !prep.turn ? turn : yaw) +
+      (pet.follow || walking ? 0 : 0.07 * lookX);
     turn += (target - turn) * (1 - Math.exp(-dt * 10));
-    if (walking && action !== "walk" && Math.abs(turn - target) < 0.025)
-      play("walk");
+    if (prep?.turn && Math.abs(turn - target) < 0.008) play("walk");
     const time = elapsed - started;
     // The ringed tail extends well behind the bind-pose bounds. Reframe
     // during anticipation only, before computing on-screen stride length.
@@ -237,15 +245,22 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     pet.update(pet.follow ? clock : elapsed, dt);
     const lean = swingSpring.tick(0, dt);
     const squash = landing.tick(0, dt);
+    const brace =
+      prep?.load ??
+      (action === "jump"
+        ? Math.sin(Math.PI * Math.min(time / 0.42, 1)) ** 2 * 0.59
+        : 0);
+    const gaze = prep ? prep.gaze : trip ? -trip.direction * 0.85 : lookX;
     const tracking = action === "walk" || action === "sleep" ? 0 : 1;
     if (pet.follow)
       pet.follow(
         clock,
         dt,
-        trip ? -trip.direction * 0.85 : lookX * tracking,
+        trip ? gaze : gaze * tracking,
         lookY * tracking,
         action,
         lean + squash,
+        brace,
       );
     else
       preview?.(
@@ -253,9 +268,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         step,
         elapsed,
         dt,
-        lookX * tracking,
+        gaze * tracking,
         lookY * tracking,
         time,
+        brace,
       );
     const gesture = moment
       ? layer?.apply(moment.name, time, moment.side)
@@ -369,6 +385,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       yaw = (direction * Math.PI) / 2;
       walking = {
         direction,
+        since: elapsed,
         speed,
         pause,
         distance,

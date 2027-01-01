@@ -64,3 +64,16 @@ export function stroll(
       t < pauseAt ? first(t) : split + last(t - pauseAt - pause),
   };
 }
+
+// Give the eyes a lead, load the opposite side, then release into the turn.
+export function turnPrep(t: number, direction: number) {
+  const load = Math.sin(Math.PI * Math.max(0, Math.min(1, t / 0.36))) ** 2;
+  return {
+    load: direction * load,
+    turn: t >= 0.19,
+    gaze: direction * Math.max(0, Math.min(1, (0.55 - t) / 0.35)),
+  };
+}
+export function impact(speed: number) {
+  return 1.15 + Math.min(1, Math.abs(speed) / 1100) * 2.06;
+}

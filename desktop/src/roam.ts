@@ -246,7 +246,7 @@ export async function roam(
       if (y < floor) frame = requestAnimationFrame(fall);
       else {
         falling = false;
-        stage.land();
+        stage.land(v / dpi);
         plan();
       }
     }
