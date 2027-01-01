@@ -12,8 +12,9 @@ const factories: Record<string, () => Promise<{ default: () => Companion }>> = {
 export function start(
   canvas: HTMLCanvasElement,
   ready: (live: boolean) => void,
+  gallery=false,
 ) {
-  const view = mountScene(canvas);
+  const view = mountScene(canvas,gallery);
   const select = selection(
     (profile, signal) =>
       loadPet(profile, signal, async () => {
@@ -41,7 +42,8 @@ export function start(
   }
   window.addEventListener("pointermove", follow);
   return {
-    select: (p?: Character) => void select(p),
+    select: (p?: Character) => select(p),
+    play:view.play,rotate:view.rotate,carry:view.carry,drop:view.drop,reset:view.faceFront,
     react: view.react,
     dispose() {
       window.removeEventListener("pointermove", follow);
@@ -50,3 +52,4 @@ export function start(
     },
   };
 }
+

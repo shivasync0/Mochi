@@ -1,0 +1,432 @@
+.gallery {
+  min-height: 100vh;
+  background: radial-gradient(
+    ellipse 75% 580px at 50% -12%,
+    var(--sky),
+    transparent
+  );
+  padding: clamp(110px, 9vw, 155px) 0 48px;
+}
+.gallery .wrap {
+  max-width: 1110px;
+}
+.galleryTitle {
+  text-align: center;
+  margin: 16px 0 36px;
+}
+.gallery h1 {
+  font-size: clamp(44px, 5vw, 68px);
+  margin-bottom: 12px;
+}
+.petgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+.petcard,
+.petDetails {
+  --tint: #ffdbab;
+}
+.tint1 {
+  --tint: #cbe4ff;
+}
+.tint2 {
+  --tint: #ffd3df;
+}
+.tint3 {
+  --tint: #ffe69d;
+}
+.tint4 {
+  --tint: #bfeadb;
+}
+.tint5 {
+  --tint: #e3d6ff;
+}
+.petcard {
+  overflow: hidden;
+  border-radius: 30px;
+  text-align: left;
+  box-shadow: 0 6px 0 var(--card);
+  border: 1px solid var(--line);
+  transition: 0.24s;
+}
+.portrait,
+.turntable {
+  background: var(--tint);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.night :is(.portrait, .turntable) {
+  background: color-mix(in srgb, var(--tint) 28%, var(--paper));
+}
+.portrait {
+  height: clamp(190px, 16vw, 260px);
+  display: grid;
+  place-items: center;
+}
+.portrait:before,
+.turntable:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: #fff8ea66;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  top: 12%;
+  left: 11%;
+}
+.portrait:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: #fff9ed77;
+  inset: 78% -12% -45%;
+  border-radius: 50%;
+}
+.portrait > svg {
+  position: absolute;
+  top: 20%;
+  right: 10%;
+  color: ivory;
+}
+.portrait img {
+  height: 100%;
+  max-height: clamp(190px, 16vw, 260px);
+  transition: 0.3s;
+  transform: translateY(3%);
+}
+.petcard:hover img {
+  transform: scale(1.07) rotate(3deg);
+}
+.petcard:hover {
+  transform: translateY(-5px);
+}
+.summary,
+.chosen,
+.dialogTools,
+.hint,
+.movesTitle,
+.favorite {
+  display: flex;
+  align-items: center;
+}
+.summary {
+  justify-content: space-between;
+  padding: 17px 24px;
+}
+.summary h2 {
+  font-size: 29px;
+  margin: 0;
+}
+.summary p {
+  font-size: 16px;
+}
+.summary svg,
+.prev,
+.next,
+.dialogTools .theme {
+  background: var(--card);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.chosen {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 22px;
+  padding: 6px 11px;
+  background: var(--paper);
+  color: var(--teal);
+}
+.saved {
+  text-align: center;
+  margin-top: 34px;
+  font-size: 16px;
+}
+.gallery dialog {
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(94vw, 925px);
+  max-height: 94dvh;
+  border-radius: 32px;
+  overscroll-behavior: contain;
+}
+.gallery dialog::backdrop {
+  background: #2214249c;
+  backdrop-filter: blur(7px);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.petDetails {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+}
+.dialogTools {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  gap: 8px;
+  z-index: 3;
+}
+.dialogTools .theme {
+  padding: 7px;
+}
+.dialogTools .theme[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--teal);
+}
+.turntable {
+  display: grid;
+  place-items: center;
+  min-height: 400px;
+}
+.turntable:before {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 86%;
+  left: 7%;
+}
+.turntable canvas,
+.turntable img {
+  position: absolute;
+  inset: 7% 1%;
+  width: 98%;
+  height: 86%;
+  object-fit: contain;
+  touch-action: none;
+  cursor: grab;
+}
+.turntable canvas:active {
+  cursor: grabbing;
+}
+.turntable canvas:focus-visible {
+  outline-offset: -8px;
+}
+.prev,
+.next {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  z-index: 1;
+  background: var(--paper);
+}
+.next {
+  left: 62px;
+}
+.hint {
+  gap: 8px;
+  position: absolute;
+  bottom: 5%;
+  font-size: 15px;
+}
+.hint button {
+  background: var(--paper);
+  border-radius: 24px;
+  padding: 9px 16px;
+}
+.profile {
+  padding: 52px 32px 25px;
+}
+.profile small {
+  font-size: 14px;
+  color: var(--teal);
+  font-weight: 850;
+}
+.profile h2 {
+  font-size: 50px;
+  margin: 0 0 10px;
+}
+.profile strong {
+  font-weight: 900;
+  font-size: 18px;
+}
+.profile p {
+  font-size: 16px;
+  min-height: 75px;
+  margin: 5px 0 13px;
+}
+.movesTitle {
+  justify-content: space-between;
+  margin: 8px 0;
+  font-weight: 900;
+}
+.movesTitle button {
+  padding: 5px;
+}
+.moves {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.moves button {
+  font-size: 14px;
+  padding: 10px 0;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.moves button[aria-pressed="true"],
+.moves button:hover {
+  background: var(--card);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.moves button:disabled {
+  opacity: 0.4;
+}
+.favorite {
+  justify-content: center;
+  background: #086960;
+  color: white;
+  border-radius: 18px;
+  gap: 12px;
+  font: bold 20px "Fredoka Variable";
+  width: 100%;
+  padding: 15px 0;
+  margin-top: 25px;
+}
+.favorite + small {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 10px;
+}
+@media (max-width: 940px) {
+  .profile {
+    padding: 55px 20px 24px;
+  }
+  .moves {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .petgrid {
+    gap: 16px;
+  }
+  .summary {
+    padding: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .petgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .galleryTitle {
+    margin: 0 0 25px;
+  }
+  .galleryTitle p {
+    font-size: 16px;
+  }
+  .portrait,
+  .portrait img {
+    height: min(39vw, 210px);
+    max-height: none;
+  }
+  .petcard {
+    border-radius: 20px;
+  }
+  .summary h2 {
+    font-size: 22px;
+  }
+  .summary p {
+    font-size: 14px;
+  }
+  .summary svg {
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+  }
+  .petDetails {
+    display: block;
+  }
+  .turntable {
+    min-height: 0;
+    height: clamp(230px, 36dvh, 340px);
+  }
+  .turntable canvas,
+  .turntable img {
+    inset: 6% 0;
+    width: 100%;
+    height: 88%;
+  }
+  .hint {
+    bottom: 6px;
+    font-size: 12px;
+  }
+  .profile {
+    padding: 15px 18px;
+  }
+  .profile p {
+    min-height: 0;
+    font-size: 14px;
+    margin: 2px 0;
+  }
+  .profile h2 {
+    font-size: 31px;
+    display: inline-block;
+    margin-right: 10px;
+  }
+  .profile strong {
+    display: block;
+    font-size: 16px;
+  }
+  .profile small:first-child {
+    float: right;
+    margin-top: 9px;
+  }
+  .moves {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .moves button {
+    font-size: 13px;
+    padding: 10px 0;
+  }
+  .favorite {
+    margin-top: 14px;
+    padding: 11px 0;
+  }
+  .chosen {
+    font-size: 11px;
+    top: 5px;
+    left: 5px;
+  }
+  .dialogTools .theme,
+  .prev,
+  .next {
+    height: 34px;
+    width: 34px;
+    padding: 5px;
+  }
+  .next {
+    left: 55px;
+  }
+}
+@media (max-width: 390px) {
+  .moves {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .summary {
+    padding: 11px;
+  }
+  .summary svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .petcard,
+  .portrait img {
+    transition: none;
+  }
+}

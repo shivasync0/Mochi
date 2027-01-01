@@ -1,0 +1,311 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  Heart,
+  Rotate3D,
+  RotateCcw,
+  X,
+  ChevronRight,
+  ChevronLeft,
+  Sparkle,
+} from "lucide-react";
+import profiles from "../../generated/profiles.json";
+import { sound } from "../../generated/engine/sounds";
+import { AudioButton } from "../Site";
+import { favorite, remember } from "../favorite";
+import type { Action } from "../../generated/engine/motion";
+type Stage = ReturnType<typeof import("../stage").start>;
+const labels: Record<Action, string> = {
+  idle: "Idle",
+  walk: "Walk",
+  sit: "Sit",
+  sleep: "Sleep",
+  jump: "Jump",
+  picked_up: "Picked up",
+  happy: "Happy",
+  sad: "Sad",
+};
+type Profile = (typeof profiles)[number];
+export default function Gallery() {
+  const [choice, setChoice] = useState<string | null>(null);
+  const [active, setActive] = useState(-1);
+  const [notice, setNotice] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    setChoice(favorite());
+  }, []);
+  const pet = profiles[active];
+  function select() {
+    const stored = remember(pet.id);
+    setChoice(pet.id);
+    setNotice(
+      stored
+        ? pet.name + " is now your website favorite. Visit Home to see them!"
+        : pet.name + " selected. Browser storage is unavailable.",
+    );
+    sound("finish");
+    dialog.current?.close();
+  }
+  return (
+    <>
+      <div className="petgrid">
+        {profiles.map((p, i) => (
+          <button
+            className={"petcard tint" + (i % 6)}
+            key={p.id}
+            aria-label={"Preview " + p.name}
+            onClick={() => {
+              setNotice("");
+              setActive(i);
+              dialog.current?.showModal();
+              sound("select");
+            }}
+          >
+            <div className="portrait">
+              <Sparkle fill="currentColor" />
+              <img src={p.portrait} alt="" />
+              {choice === p.id && (
+                <span className="chosen">
+                  <Heart size={14} fill="currentColor" /> Your pick
+                </span>
+              )}
+            </div>
+            <div className="summary">
+              <div>
+                <h2>{p.name}</h2>
+                <p>{p.species}</p>
+              </div>
+              <ArrowUpRight />
+            </div>
+          </button>
+        ))}
+      </div>
+      <p role="status" className="saved">
+        {notice ||
+          "Your choice stays in this browser and won’t change the desktop app."}
+      </p>
+      <dialog
+        aria-label="Pet preview"
+        ref={dialog}
+        onClose={() => setActive(-1)}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        {pet && (
+          <div className={"petDetails tint" + (active % 6)}>
+            <div className="dialogTools">
+              <AudioButton />
+              <button
+                className="theme"
+                aria-label="Close preview"
+                onClick={() => dialog.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <Viewer
+              key={pet.id}
+              pet={pet}
+              chosen={choice === pet.id}
+              confirm={select}
+              change={(d) => {
+                setActive((active + d + profiles.length) % profiles.length);
+                sound("select");
+              }}
+            />
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}
+function Viewer({
+  pet,
+  chosen,
+  confirm,
+  change,
+}: {
+  pet: Profile;
+  chosen: boolean;
+  confirm: () => void;
+  change: (d: number) => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const player = useRef<Stage | null>(null);
+  const [status, setStatus] = useState<
+    "still" | "loading" | "ready" | "failed"
+  >("loading");
+  const [force, setForce] = useState(false);
+  const [action, setAction] = useState<Action>("idle");
+  const point = useRef({ x: 0, y: 0 });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const device = navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean };
+    };
+    if (
+      !force &&
+      ((device.deviceMemory ?? 8) <= 2 ||
+        (navigator.hardwareConcurrency || 8) <= 2 ||
+        device.connection?.saveData ||
+        matchMedia("(prefers-reduced-motion:reduce)").matches)
+    ) {
+      setStatus("still");
+      return;
+    }
+    let gone = false;
+    import("../stage")
+      .then(async ({ start }) => {
+        if (gone) return;
+        const stage = start(
+          ref.current!,
+          (live) => {
+            if (!gone) setStatus(live ? "ready" : "failed");
+          },
+          true,
+        );
+        player.current = stage;
+        await stage.select(pet);
+      })
+      .catch(() => {
+        if (!gone) setStatus("failed");
+      });
+    return () => {
+      gone = true;
+      clearTimeout(timer.current);
+      player.current?.dispose();
+      player.current = null;
+    };
+  }, [pet, force]);
+  function play(name: Action) {
+    const view = player.current;
+    if (!view || status !== "ready") return;
+    clearTimeout(timer.current);
+    setAction(name);
+    sound(name === "happy" ? "finish" : name === "jump" ? "pet" : "select");
+    if (name === "walk") {
+      view.reset();
+      view.rotate(0.86);
+      timer.current = setTimeout(() => view.play(name), 430);
+    } else view.play(name);
+  }
+  const ready = status === "ready";
+  function drop() {
+    if (action === "picked_up") {
+      player.current?.drop();
+      setAction("idle");
+      sound("pet");
+    }
+  }
+  return (
+    <>
+      <div className="turntable">
+        <button
+          aria-label="Previous pet"
+          className="prev"
+          onClick={() => change(-1)}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          aria-label="Next pet"
+          className="next"
+          onClick={() => change(1)}
+        >
+          <ChevronRight />
+        </button>
+        {!ready && <img src={pet.portrait} alt="" />}
+        <canvas
+          ref={ref}
+          tabIndex={ready ? 0 : -1}
+          aria-label={"Rotate " + pet.name + " with the arrow keys or drag"}
+          style={{ opacity: ready ? 1 : 0 }}
+          onKeyDown={(e) => {
+            if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
+              e.preventDefault();
+              player.current?.rotate(e.key === "ArrowLeft" ? -0.42 : 0.42);
+            }
+          }}
+          onPointerDown={(e) => {
+            if (e.button !== 0 || !ready) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            point.current = { x: e.clientX, y: e.clientY };
+            if (action === "picked_up") player.current?.carry(0);
+          }}
+          onPointerMove={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const dx = e.clientX - point.current.x,
+              dy = e.clientY - point.current.y;
+            if (action === "picked_up") player.current?.carry(dx, dy * 0.009);
+            else player.current?.rotate(dx * 0.016);
+            point.current = { x: e.clientX, y: e.clientY };
+          }}
+          onLostPointerCapture={drop}
+        />
+        <div className="hint">
+          {ready ? (
+            <>
+              <Rotate3D size={18} />
+              {action === "picked_up"
+                ? "Drag and release to drop"
+                : "Drag to rotate"}
+            </>
+          ) : status === "still" ? (
+            <button
+              onClick={() => {
+                setForce(true);
+                setStatus("loading");
+              }}
+            >
+              Enable 3D
+            </button>
+          ) : status === "failed" ? (
+            "3D unavailable • Still preview"
+          ) : (
+            "Loading 3D…"
+          )}
+        </div>
+      </div>
+      <div className="profile">
+        <small>{pet.species}</small>
+        <h2>{pet.name}</h2>
+        <strong>{pet.personality}</strong>
+        <p>{pet.about}</p>
+        <div className="movesTitle">
+          Animations
+          <button
+            aria-label="Reset view"
+            disabled={!ready}
+            onClick={() => {
+              play("idle");
+              player.current?.reset();
+            }}
+          >
+            <RotateCcw size={17} />
+          </button>
+        </div>
+        <div className="moves">
+          {(Object.keys(labels) as Action[]).map((name) => (
+            <button
+              disabled={!ready}
+              key={name}
+              aria-pressed={action === name}
+              onClick={() => play(name)}
+            >
+              {labels[name]}
+            </button>
+          ))}
+        </div>
+        <button className="favorite" onClick={confirm}>
+          {chosen ? <Check /> : <Heart fill="currentColor" />}
+          {chosen ? "Your chosen pet" : "Choose this pet"}
+        </button>
+        <small>Saved in this browser only</small>
+      </div>
+    </>
+  );
+}
