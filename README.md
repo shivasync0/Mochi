@@ -29,6 +29,24 @@ Press **Esc** to quit. The first launch opens the chooser. Drag the preview to r
 
 [Windows setup and testing](desktop/README.md)
 
+![Choose your pet](chooser.png)
+
+## Preview the homepage
+
+From the repository root, run the following commands in a separate terminal.
+
+```powershell
+cd website
+npm ci
+npm run dev
+```
+
+Visit [localhost:3000](http://localhost:3000). Clicking a pet on the website updates the live preview. Only the Windows app saves your choice.
+
+![Homepage](home.png)
+
+[Dark mode](night.png) · [Mobile layout](phone.png) · [Website testing guide](website/README.md)
+
 ## Add a character
 
 1. Copy a folder under `shared/characters` to a new folder with a unique lowercase name. The folder name is the ID.
@@ -41,3 +59,4 @@ The loader starts the **idle** clip. Reserve the exact clip names `idle`, `walk`
 For an absent or unreadable model, set `placeholder` to `mochi`, `byte`, `noodle`, `pip`, `ziggy` or `ember`. Unknown placeholders use Mochi. No model files are needed for the six built-in pets. Use original or commercially licensed assets only.
 
 The catalog holds profile data and model URLs. Only the selected pet is instantiated. Switching detaches the previous scene and disposes its GPU resources before loading the next. The browser may cache downloaded code and assets.
+
