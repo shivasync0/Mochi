@@ -85,6 +85,9 @@ export function mountScene(canvas: HTMLCanvasElement) {
     lookX = 0,
     lookY = 0,
     jump = -1;
+  let move = 0,
+    turn = 0,
+    tilt = 0;
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   let timeout = 0,
@@ -96,12 +99,20 @@ export function mountScene(canvas: HTMLCanvasElement) {
     elapsed += Math.min(0.1, (now - last) / 1000);
     last = now;
     pet.update(elapsed);
-    const phase = Math.min(1, (elapsed - jump) / 0.56);
-    const bounce = Math.sin(phase * Math.PI) ** 2;
-    pivot.position.y = 0.22 * bounce;
-    pivot.rotation.y += 0.18 * (yaw + 0.32 * lookX - pivot.rotation.y);
-    pivot.rotation.x += 0.16 * (lookY * 0.115 - pivot.rotation.x);
-    pivot.rotation.z = 0.065 * Math.sin(phase * 2 * Math.PI);
+    const phase = Math.min(1, (elapsed - jump) / 0.82);
+    const pulse = Math.sin(phase * Math.PI) ** 2;
+    const swing = Math.sin(phase * Math.PI * 4) * pulse;
+    // Compose the reaction with the turntable and pointer tracking.
+    const spin = move === 2 ? Math.PI * 2 * phase * phase * (3 - 2 * phase) : 0;
+    const bow = move === 3 ? 0.38 * pulse : 0;
+    const hop = move === 1 ? 0.13 * Math.sin(phase * 2 * Math.PI) ** 2 : 0;
+    pivot.position.y = hop;
+    turn += 0.18 * (yaw + 0.32 * lookX - turn);
+    tilt += 0.16 * (lookY * 0.1 - tilt);
+    pivot.rotation.y = turn + spin;
+    pivot.rotation.x = tilt + bow;
+    pivot.rotation.z = (move === 0 ? 0.145 : 0.05) * swing;
+    shadow.scale.x = 1 - hop;
     renderer.render(scene, camera);
     timeout = window.setTimeout(() => {
       frame = requestAnimationFrame(draw);
@@ -122,6 +133,8 @@ export function mountScene(canvas: HTMLCanvasElement) {
       lookY = y;
     },
     react() {
+      if (elapsed - jump < 0.82) return;
+      move = (move + 1) % 4;
       jump = elapsed;
     },
     show(next?: Companion) {
@@ -138,7 +151,8 @@ export function mountScene(canvas: HTMLCanvasElement) {
       pet.root.position.x = -camera.position.x;
       pivot.add(pet.root);
       pivot.rotation.set(0, 0, 0);
-      yaw = lookX = lookY = 0;
+      turn = tilt = yaw = lookX = lookY = 0;
+      move = 0;
       jump = -1;
       elapsed = 0;
       last = performance.now();
