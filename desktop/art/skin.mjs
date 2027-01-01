@@ -170,6 +170,21 @@ export function skin() {
       ["color", data.color],
     ])
       geo.setAttribute(attr, new T.Float32BufferAttribute(values, 3));
+    geo.normalizeNormals();
+    // Orient the tiny coat triangles consistently for standard glTF viewers.
+    if (key === "coat") {
+      const point = (i) => new V().fromArray(data.pos, 3 * i);
+      for (let i = 0; i < data.index.length; i += 3) {
+        const origin = point(i);
+        const normal = point(i + 1)
+          .sub(origin)
+          .cross(point(i + 2).sub(origin));
+        if (normal.dot(new V().fromArray(data.normal, 3 * i)) < 0) {
+          data.index[i] = i + 1;
+          data.index[i + 1] = i;
+        }
+      }
+    }
     geo.setIndex(data.index);
     geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(data.joints, 4));
     geo.setAttribute(
@@ -179,7 +194,7 @@ export function skin() {
     const material = new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: key === "gloss" ? 0.21 : 0.88,
-      side: key === "coat" ? T.DoubleSide : T.FrontSide,
+      side: T.FrontSide,
       emissive: key === "light" ? 0xfff7ed : 0,
     });
     material.name = key;

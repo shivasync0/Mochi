@@ -85,12 +85,12 @@ function pose(b, name, t) {
   );
   b.Hips.rotation.set(0, 0.115 * stride, 0.035 * sway);
   b.Spine.rotation.set(
-    0.08 * sit + 0.14 * sleep + 0.15 * coil,
+    0.08 * sit + 0.075 * sleep + 0.15 * coil,
     -0.07 * stride,
     -0.023 * sway,
   );
   b.Chest.rotation.set(
-    -0.06 * sit + 0.17 * sleep,
+    -0.06 * sit + 0.055 * sleep,
     -0.17 * stride,
     0.056 * happy * Math.sin(3 * wave),
   );
@@ -99,12 +99,12 @@ function pose(b, name, t) {
     1 + 0.031 * breath - 0.13 * coil + 0.082 * stretch - 0.15 * sleep,
     1 + 0.02 * breath,
   );
-  b.Neck.rotation.x = 0.13 * sleep + 0.12 * sad;
+  b.Neck.rotation.x = 0.04 * sleep + 0.12 * sad;
   b.Head.rotation.set(
     -0.04 +
       0.025 * breath +
       0.12 * coil +
-      0.23 * sleep +
+      0.085 * sleep +
       0.21 * sad -
       0.11 * happy +
       0.042 * stride,
@@ -179,6 +179,8 @@ function pose(b, name, t) {
       );
     }
   }
+  // Let the tail rest on the ground rather than sink as the hips lower.
+  b.Tail_01.position.y += Math.max(0, 0.928 - b.Hips.position.y);
   tailNames.forEach((joint, i) => {
     const delay = wave - i * 0.41;
     b[joint].rotation.set(
@@ -186,7 +188,7 @@ function pose(b, name, t) {
       0.058 * Math.sin(delay + 0.7),
       0.036 * Math.sin(delay) +
         0.024 * sit -
-        0.062 * sleep +
+        0.03 * sleep +
         (lift ? (i === 0 ? -0.48 : -0.31) + 0.06 * Math.sin(delay * 2) : 0) +
         0.08 * height,
     );
