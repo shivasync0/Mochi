@@ -1,0 +1,43 @@
+# Mochi
+
+Six animated desktop companions built with Three.js and Tauri for Windows.
+
+![Mochi, Byte, Noodle, Pip, Ziggy and Ember](companions.png)
+
+## Try the prototype
+
+From PowerShell in this repository, run the following commands. Skip `npm ci` if dependencies are already installed.
+
+```powershell
+cd desktop
+npm ci
+npm start
+```
+
+Click the pet to focus its window. Use **←** and **→** to cycle through pets, or jump to one with the number row.
+
+| Key | Pet | Look for |
+| --- | --- | --- |
+| 1 | Mochi | Ringed tail sway |
+| 2 | Byte | Glowing antenna and blinking display |
+| 3 | Noodle | Fluttering gills and bobbing flower |
+| 4 | Pip | Curious head tilt |
+| 5 | Ziggy | Ear flicks and a wagging tail |
+| 6 | Ember | Stretching wings |
+
+Press **Esc** to quit. The prototype starts with Mochi each time. A visual chooser and saved selection are planned for the next step.
+
+[Windows setup and testing](desktop/README.md)
+
+## Add a character
+
+1. Copy a folder under `desktop/characters` to a new folder with a unique lowercase name. The folder name is the ID.
+2. Edit `config.json`. Set the display name, species, personality, dialogue, positive scale and walk speed. Set a unique numeric order for keyboard navigation. Walk speed and dialogue are reserved for later behaviors.
+3. Put a self-contained, uncompressed `model.glb` beside the config. Use Y up, face +Z and embed textures. The app fits the resting pose to the window and applies the configured scale. Keep the model in place during animations.
+4. Restart development or rebuild the app. Character folders are discovered at build time. You can reach character ten and beyond with the arrow keys.
+
+The loader starts the **idle** clip. Reserve the exact clip names `idle`, `walk`, `sit`, `sleep`, `happy`, `sad` and `picked_up`. A model without idle displays its resting pose. The included procedural stand-ins animate idle only.
+
+For an absent or unreadable model, set `placeholder` to `mochi`, `byte`, `noodle`, `pip`, `ziggy` or `ember`. Unknown placeholders use Mochi. No model files are needed for the six built-in pets. Use original or commercially licensed assets only.
+
+The catalog holds profile data and model URLs. Only the selected pet is instantiated. Switching detaches the previous scene and disposes its GPU resources before loading the next. The browser may cache downloaded code and assets.

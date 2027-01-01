@@ -9,14 +9,16 @@ The launcher uses the installed compiler with a Windows SDK extracted from Micro
 1. Wait for the red panda to appear in the middle of the desktop.
 2. Place a light or dark application behind Mochi. Check for a transparent background, a soft shadow and no frame. Switching to another app should leave Mochi visible.
 3. Watch for 15 seconds. Look for breathing, blinks, small head movements, ear twitches and a swaying tail.
-4. Click Mochi and press Escape to close. Alt+F4 also works when focused.
+4. Click the pet. Try keys 1 through 6 and both arrow keys. Switch quickly and confirm only the last selection remains visible.
+5. Press Escape to close. Alt+F4 also works when focused.
 
-This first step has no dragging or custom click-through. Its 340 × 340 window can intercept clicks. The procedural pet is a stand-in for the final GLB. All character geometry and colors are generated in the app. No telemetry or user storage is implemented.
+This prototype has no dragging or custom click-through. Its 340 × 340 window can intercept clicks. The procedural pet is a stand-in for the final GLB. All character geometry and colors are generated in the app. No telemetry or user storage is implemented.
 
 ## Development
 
-- `npm test` checks mesh data and samples the idle animation.
+- `npm test` checks all six idle animations, discovery, model parsing, fallback and cleanup.
 - `npm run build` checks TypeScript and builds the web frontend.
 - `npm run dev` previews the scene in a browser. Only Tauri provides desktop transparency and always-on-top behavior.
 
-The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in src/pets/placeholders. The selection screen and model loading are future steps.
+The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in src/pets/placeholders. See the [character guide](../README.md) for model loading and keyboard controls.
+
