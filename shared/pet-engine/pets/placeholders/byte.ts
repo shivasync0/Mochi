@@ -63,6 +63,7 @@ export default function byte() {
       [0.109, 0.237, 0.045],
     );
     led.material.emissive.setHex(0x16e9ff);
+    led.name = "Pupil" + eyes.length;
     eyes.push(led);
     for (let j = 0; j < 3; j++)
       oval(

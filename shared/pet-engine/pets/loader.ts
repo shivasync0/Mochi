@@ -1,3 +1,4 @@
+import { follow } from "../engine/motion.ts";
 import * as T from "three";
 import type { Companion } from "../engine/renderer";
 import type { Character } from "./catalog";
@@ -9,6 +10,7 @@ export const clips = [
   "happy",
   "sad",
   "picked_up",
+  "jump",
 ] as const;
 export function disposeTree(root: T.Object3D) {
   const resources = new Set<{ dispose(): void }>();
@@ -68,12 +70,22 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   root.scale.setScalar(
     Math.min(3.23 / height, 3.45 / (bounds.max.x - bounds.min.x)),
   );
+  const tracking = follow(scene);
   const mixer = new T.AnimationMixer(scene);
   const actions = new Map(animations.map((a) => [a.name, mixer.clipAction(a)]));
+
   let current: T.AnimationAction | undefined;
   function play(name: (typeof clips)[number]) {
     const action = actions.get(name);
-    if (!action || action === current) return;
+    if (!action) return;
+
+    if (action === current) {
+      action.reset().play();
+      return;
+    }
+    const hold = ["sleep", "sit", "jump", "happy", "sad"].includes(name);
+    action.clampWhenFinished = hold;
+    action.setLoop(hold ? T.LoopOnce : T.LoopRepeat, hold ? 1 : Infinity);
     current?.fadeOut(0.25);
     current = action.reset().fadeIn(0.25).play();
   }
@@ -83,9 +95,12 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
     root,
     play,
     update(t) {
+      tracking.restore();
       mixer.update(Math.max(0, t - last));
       last = t;
     },
+    follow: tracking.apply,
+    stride: 0.6 * root.scale.x,
     stop() {
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);

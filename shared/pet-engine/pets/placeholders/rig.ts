@@ -7,9 +7,11 @@ export function rig() {
   const root = new T.Group(),
     body = group(root, 0, 0, 0),
     head = group(body, 0, 2, 0);
+  head.name = "Head";
   const eyes: T.Group[] = [];
   function eye(x: number, y: number, z: number, size: number, iris: number) {
     const pivot = group(head, x, y, z);
+    pivot.name = "Pupil" + eyes.length;
     eyes.push(pivot);
     pivot.scale.setScalar(size);
     pivot.rotation.y = x * 0.32;
