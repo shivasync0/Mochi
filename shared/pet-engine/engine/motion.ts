@@ -207,6 +207,9 @@ export function posePreview(pet: Companion) {
     y: number,
     realTime = t,
     load = 0,
+    fatigue = 0,
+    bounce = 0,
+    yawning = false,
   ) => {
     if (!head || !body) return;
     if (clock > next) {
@@ -287,6 +290,14 @@ export function posePreview(pet: Companion) {
       1 - 0.075 * sleep + 0.022 * sleep * Math.sin(1.54 * t) + 0.043 * reach;
     head.rotation.x -= 0.25 * reach;
     head.rotation.z += 0.075 * dream;
+    head.rotation.x -= 0.07 * bounce;
+    body.scale.y += 0.027 * bounce;
+    if (yawning) head.rotation.x += 0.15;
+    for (const n of eyes)
+      n.scale.y *= Math.pow(
+        T.MathUtils.clamp(n.scale.y/n.scale.x,.01,1),
+        0.38 * fatigue,
+      );
     glance += damping * ((action === "idle" ? idle : 0) - glance);
     head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * y * (1 - sleep);
     head.rotation.y += (0.25 * x + 0.08 * glance) * (1 - sleep);
@@ -296,6 +307,7 @@ export function posePreview(pet: Companion) {
       (Math.max(
         sleep,
         stretch,
+        yawning ? .65 : 0,
         rise ? 0.93 * Math.exp(-(((restWeight - 0.25) / 0.055) ** 2)) : 0,
       ) -
         blink);

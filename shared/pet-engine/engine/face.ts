@@ -211,6 +211,7 @@ export function faceRig(root: T.Object3D, random = Math.random) {
       resting = false,
       free = true,
       fatigue = 0,
+      bounce = 0,
     ) {
       for (const { node, q, s } of nodes) {
         q.copy(node.quaternion);
@@ -279,7 +280,7 @@ export function faceRig(root: T.Object3D, random = Math.random) {
           (1 - happy) *
           Math.max(
             baked,
-            Math.min(1,happy*1.95),
+            Math.min(1, happy * 1.95),
             blink,
             relief * (1 - smooth(elapsed, 1.06, 1.31)) * 0.62,
             v(i ? "blink_right" : "blink_left"),
@@ -325,7 +326,7 @@ export function faceRig(root: T.Object3D, random = Math.random) {
         : 0;
       const recoil = 4 * air * (1 - air);
       if (!planted && !resting) {
-        const lift = v("lift");
+        const lift = v("lift") + 0.055 * bounce;
         if (chest) chest.scale.y *= 1 + lift + 0.082 * joy + 0.065 * recoil;
         arms.forEach((arm, i) =>
           arm?.rotateZ(

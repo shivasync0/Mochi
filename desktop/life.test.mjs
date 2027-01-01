@@ -1,3 +1,4 @@
+import { disposition } from "./generated/engine/disposition.ts";
 import { faceRig } from "./generated/engine/face.ts";
 import { turnPrep, impact } from "./generated/engine/gait.ts";
 import { test } from "node:test";
@@ -97,4 +98,19 @@ test("surprise goes eyes, ears, hop, exhale and sadness reaches the tail last", 
   assert.ok(sample("Sad", 0.18).brows > 0.5);
   assert.ok(sample("Sad", 0.35).tail > 0.29);
   release(pet);
+});
+
+test("affection builds slowly, fatigue slows steps and a nap restores energy", () => {
+  const state = disposition();
+  state.event("cuddle");
+  state.tick(0.1, "idle", true);
+  assert.equal(state.delight, 0);
+  for (let i = 0; i < 60; i++) state.tick(0.1, "idle", true);
+  assert.ok(state.delight > 0.68);
+  let yawn = false;
+  for (let i = 0; i < 2500; i++) yawn = state.tick(0.1, "idle", true) || yawn;
+  assert.ok(yawn && state.pace < 0.81 && state.fatigue > 0.7);
+  for (let i = 0; i < 460; i++)
+    assert.equal(state.tick(0.1, "sleep", false), false);
+  assert.ok(state.pace > 0.98);
 });

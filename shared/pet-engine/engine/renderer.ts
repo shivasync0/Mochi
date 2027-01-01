@@ -1,3 +1,4 @@
+import { disposition } from "./disposition.ts";
 import { faceRig, moodFor, moods, type Mood } from "./face.ts";
 import { stroll, turnPrep, impact } from "./gait.ts";
 import { expression, duration, type Moment } from "./personality.ts";
@@ -129,6 +130,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     previous: number;
     advance: (dx: number) => void;
   } | null = null;
+  let nature = disposition();
   let framing = 0;
   let carrying = false,
     airborne = false,
@@ -161,6 +163,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
             ? "sit"
             : "idle",
     );
+    nature.event(name);
     moment = { name, since: elapsed, side };
     jump = -1;
   }
@@ -202,6 +205,22 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     turn += (target - turn) * (1 - Math.exp(-dt * 10));
     if (prep?.turn && Math.abs(turn - target) < 0.008) play("walk");
     const time = elapsed - started;
+    const available =
+      !!desiredHeight &&
+      !demo &&
+      !moment &&
+      !walking &&
+      action === "idle" &&
+      time > 4 &&
+      elapsed - jump > 3;
+    const yawning = nature.tick(dt, action, available);
+    const delight = available && !yawning ? nature.delight : 0;
+    const bounce =
+      delight *
+      Math.pow(
+        0.5 + 0.5 * Math.sin(elapsed * 4.45 + 0.48 * Math.sin(elapsed * 1.39)),
+        3,
+      );
     // The ringed tail extends well behind the bind-pose bounds. Reframe
     // during anticipation only, before computing on-screen stride length.
     const sideOn = pet.follow && (action === "walk" || action === "sleep");
@@ -272,6 +291,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         lookY * tracking,
         time,
         brace,
+        nature.fatigue,
+        bounce,
+        yawning,
       );
     const gesture = moment
       ? layer?.apply(moment.name, time, moment.side)
@@ -280,7 +302,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         : undefined;
     if (demo && elapsed >= demo.until) demo = undefined;
     const mood =
-      demo?.mood ??
+      (yawning ? "Sleepy" : demo?.mood) ??
       moodFor(action, resting ? restTime : time, moment?.name ?? resting);
     const feeling = face?.apply(
       mood,
@@ -288,6 +310,8 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       action === "walk",
       action === "sleep" && time > 5,
       action === "idle" && !moment && elapsed - jump > 0.82,
+      nature.fatigue,
+      bounce,
     );
 
     const phase = Math.min(1, (elapsed - jump) / 0.82);
@@ -360,6 +384,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    attention: () => nature.delight,
     expressions: () => (face ? (["Neutral", ...moods] as Mood[]) : []),
     previewExpression(mood: Mood) {
       if (face) demo = { mood, until: Infinity };
@@ -395,7 +420,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       walking = {
         direction,
         since: elapsed,
-        speed,
+        speed: speed * nature.pace,
         pause,
         distance,
         advance,
@@ -429,6 +454,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     },
     react() {
       if (elapsed - jump < 0.82) return;
+      nature.event("tap");
       move = (move + 1) % 4;
       jump = elapsed;
       if (face)
@@ -452,6 +478,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       renderer.renderLists.dispose();
       renderer.clear();
       face = undefined;
+      nature = disposition();
       nextMood = 0;
       layer = undefined;
       preview = undefined;

@@ -73,7 +73,8 @@ export async function roam(
     working = false,
     dozeAt = 0;
   const touches = touch();
-  const idleDelay = () => 12000 + Math.random() * 15000;
+  const idleDelay = () =>
+    (12000 + Math.random() * 15000) * (1 - 0.29 * (stage.attention?.() ?? 0));
   const blocked = () =>
     working || holding || falling || pressed || signal.aborted;
   function plan(delay = idleDelay()) {
@@ -86,7 +87,13 @@ export async function roam(
         return;
       }
       const special = Date.now() >= nextPlay;
-      const choice = pick(special ? lastPlay : last, special, stage.hasTail());
+      const seeking =
+        !special &&
+        last !== "survey" &&
+        Math.random() < (stage.attention?.() ?? 0) * 0.64;
+      const choice = seeking
+        ? "survey"
+        : pick(special ? lastPlay : last, special, stage.hasTail());
       if (special) {
         nextPlay = Date.now() + 90000 + Math.random() * 150000;
         lastPlay = choice;
