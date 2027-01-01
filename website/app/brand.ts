@@ -1,1 +1,1 @@
-export const brand="Mochi"
+export const brand = "Mochi";
