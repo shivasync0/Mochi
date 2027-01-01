@@ -8,7 +8,7 @@ const cream = 0xffe7bb,
   teal = 0x079d98,
   dark = 0x053e49;
 import { group, oval, cord } from "./shapes.ts";
-function stripedTail(root: T.Group) {
+function stripedTail(root: T.Group, compact: boolean) {
   const tail = group(root, 0.32, 0.48, -0.33);
   const curve = new T.CatmullRomCurve3([
     new T.Vector3(0, 0, 0),
@@ -18,7 +18,12 @@ function stripedTail(root: T.Group) {
     new T.Vector3(1.34, 1.07, 0.15),
     new T.Vector3(1.1, 1.42, 0.18),
   ]);
-  const geo = new T.TubeGeometry(curve, 128, 1, 36);
+  const geo = new T.TubeGeometry(
+    curve,
+    compact ? 72 : 128,
+    1,
+    compact ? 24 : 36,
+  );
   const pos = geo.attributes.position;
   const col = [];
   for (let i = 0; i < pos.count; i++) {
@@ -69,11 +74,12 @@ function mask(x: number, y: number, z: number) {
   return c;
 }
 
-export function createMochi(): Companion {
+export function createMochi(compact = false): Companion {
   const root = new T.Group();
-  const tail = stripedTail(root);
+  const tail = stripedTail(root, compact);
   tail.name = "Tail";
   const torso = group(root, 0, 0.13, 0);
+  torso.name = "Body";
   oval(torso, cocoa, [0, 0.35, 0], [0.81, 0.41, 0.59]);
   oval(torso, teal, [0, 0.74, 0], [0.77, 0.78, 0.64]);
   oval(torso, 0x08787b, [0, 0.39, 0.01], [0.77, 0.21, 0.62]);
@@ -99,12 +105,20 @@ export function createMochi(): Companion {
   );
   const head = group(torso, 0, 1.96, 0.025);
   head.name = "Head";
-  const face = oval(head, rust, [0, 0, 0], [1.18, 0.966, 0.872], 160);
+  const face = oval(
+    head,
+    rust,
+    [0, 0, 0],
+    [1.18, 0.966, 0.872],
+    compact ? 96 : 160,
+  );
   coat(face, mask, 23500, 0.048);
   const eyes: T.Group[] = [],
     ears: T.Group[] = [];
   for (const s of [-1, 1]) {
     const foot = group(root, s * 0.52, 0.303, 0.492);
+    const side = s < 0 ? "L" : "R";
+    foot.name = "Foot_" + side;
     foot.rotation.z = -s * 0.39;
     oval(foot, cocoa, [0, 0, 0], [0.31, 0.346, 0.315]);
     oval(foot, 0x9e5760, [0, -0.054, 0.289], [0.135, 0.105, 0.034]);
@@ -116,6 +130,7 @@ export function createMochi(): Companion {
         [0.041, 0.052, 0.028],
       );
     const arm = group(torso, s * 0.584, 0.77, 0.395);
+    arm.name = "Arm_" + side;
     arm.rotation.z = -s * 0.45;
     oval(arm, 0x098885, [0, 0, 0], [0.247, 0.374, 0.237]);
     oval(arm, 0x075961, [0, -0.19, 0.085], [0.228, 0.115, 0.207]);
@@ -130,6 +145,7 @@ export function createMochi(): Companion {
     );
     oval(torso, 0xffae39, [s * 0.223, 0.805, 0.7], [0.043, 0.065, 0.043]);
     const ear = group(head, s * 0.779, 0.698, -0.095);
+    ear.name = "Ear_" + side;
     ears.push(ear);
     const shell = oval(ear, cream, [0, 0, 0], [0.379, 0.528, 0.239]);
     coat(
@@ -171,7 +187,7 @@ export function createMochi(): Companion {
       [s * 0.034, -0.395, 0.978],
       [s * 0.105, -0.412, 0.971],
       [s * 0.153, -0.383, 0.974],
-    );
+    ).name = "Jaw";
   }
   const nose = oval(head, 0x2e1519, [0, -0.26, 0.976], [0.123, 0.084, 0.071]);
   nose.material.roughness = 0.31;

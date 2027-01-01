@@ -66,7 +66,11 @@ export function addTailFur(
     return seed / 4294967296;
   };
 
-  for (let i = 0; i < attr.position.count - 37; i++) {
+  for (
+    let i = 0;
+    i < attr.position.count - tube.parameters.radialSegments - 1;
+    i++
+  ) {
     const u = attr.uv.getX(i);
     const n = new T.Vector3().fromBufferAttribute(attr.normal, i);
     const tangent = path.getTangentAt(u);
