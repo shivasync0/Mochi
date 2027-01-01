@@ -1,4 +1,5 @@
 "use client";
+import type { Mood } from "../../generated/engine/face";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -140,6 +141,7 @@ function Viewer({
   >("loading");
   const [force, setForce] = useState(false);
   const [action, setAction] = useState<Action>("idle");
+  const [expression, setExpression] = useState<Mood | null>(null);
   const point = useRef({ x: 0, y: 0 });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
@@ -185,6 +187,7 @@ function Viewer({
     const view = player.current;
     if (!view || status !== "ready") return;
     clearTimeout(timer.current);
+    setExpression(null);
     setAction(name);
     sound(name === "happy" ? "finish" : name === "jump" ? "pet" : "select");
     if (name === "walk") {
@@ -194,6 +197,17 @@ function Viewer({
     } else view.play(name);
   }
   const ready = status === "ready";
+  const expressions = ready ? player.current?.expressions() : undefined;
+  function showFace(mood: Mood) {
+    if (!expression) {
+      clearTimeout(timer.current);
+      setAction("idle");
+      player.current?.reset();
+    }
+    player.current?.previewExpression(mood);
+    setExpression(mood);
+    sound("select");
+  }
   function drop() {
     if (action === "picked_up") {
       player.current?.drop();
@@ -276,7 +290,21 @@ function Viewer({
         <strong>{pet.personality}</strong>
         <p>{pet.about}</p>
         <div className="movesTitle">
-          Animations
+          {expressions?.length ? (
+            <div className="previewTabs">
+              <button aria-pressed={!expression} onClick={() => play("idle")}>
+                Animations
+              </button>
+              <button
+                aria-pressed={!!expression}
+                onClick={() => showFace("Neutral")}
+              >
+                Expressions
+              </button>
+            </div>
+          ) : (
+            "Animations"
+          )}
           <button
             aria-label="Reset view"
             disabled={!ready}
@@ -289,16 +317,26 @@ function Viewer({
           </button>
         </div>
         <div className="moves">
-          {(Object.keys(labels) as Action[]).map((name) => (
-            <button
-              disabled={!ready}
-              key={name}
-              aria-pressed={action === name}
-              onClick={() => play(name)}
-            >
-              {labels[name]}
-            </button>
-          ))}
+          {expression
+            ? expressions?.map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={expression === name}
+                  onClick={() => showFace(name)}
+                >
+                  {name}
+                </button>
+              ))
+            : (Object.keys(labels) as Action[]).map((name) => (
+                <button
+                  disabled={!ready}
+                  key={name}
+                  aria-pressed={action === name}
+                  onClick={() => play(name)}
+                >
+                  {labels[name]}
+                </button>
+              ))}
         </div>
         <button className="favorite" onClick={confirm}>
           {chosen ? <Check /> : <Heart fill="currentColor" />}

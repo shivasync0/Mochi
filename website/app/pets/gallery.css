@@ -430,3 +430,19 @@ body:has(dialog[open]) {
     transition: none;
   }
 }
+
+.previewTabs {
+  display: flex;
+  gap: 12px;
+}
+.previewTabs button {
+  color: inherit;
+  font: inherit;
+  padding: 5px 0;
+  opacity: 0.64;
+  border-bottom: 2px solid transparent;
+}
+.previewTabs button[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--teal);
+}

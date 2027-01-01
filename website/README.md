@@ -20,8 +20,9 @@ A character folder may include a square transparent `portrait.webp` for the card
 
 1. Visit [Pets](http://localhost:3000/pets). The six portraits should appear before any GLB request. Open Mochi to load the skinned model.
 2. Drag to rotate. Try Walk, then Sit and Sleep. Give Mochi 14 seconds to circle and curl up before choosing Idle to watch the wake-up stretch. Try Happy, Sad and Jump. Select Picked up and drag, then release to test the landing.
-3. Enable sound and try an action. Browse the other five profiles and try walking. The gallery loads one live pet at a time.
-4. Choose a pet, reload and check the favorite on Home. On mobile with reduced motion enabled, use Enable 3D to opt into the live preview.
+3. Open Expressions on Mochi and try the seven moods, plus Neutral. Return to Animations and choose an action. The Expressions tab only appears on compatible models.
+4. Enable sound and try an action. Browse the other five profiles and try walking. The gallery loads one live pet at a time.
+5. Choose a pet, reload and check the favorite on Home. On mobile with reduced motion enabled, use Enable 3D to opt into the live preview.
 
 [Gallery](../pets.png) · [Preview](../pet-preview.png) · [Phone](../pet-mobile.png)
 
