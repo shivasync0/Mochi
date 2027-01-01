@@ -1,0 +1,161 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import * as T from "three";
+import { catalog } from "./src/pets/catalog.ts";
+import { loadPet, selection, release, readModel } from "./src/pets/loader.ts";
+
+const configs = Object.fromEntries(
+  readdirSync("characters").map((id) => {
+    const path = "characters/" + id + "/config.json";
+    return [path, JSON.parse(readFileSync(path, "utf8"))];
+  }),
+);
+test("discover a seventh character without registering it", () => {
+  const extra = {
+    ...configs["characters/pip/config.json"],
+    name: "Test",
+    order: 1000,
+  };
+  const match = catalog(
+    { ...configs, "characters/new/config.json": extra },
+    { "characters/new/model.glb": "local.glb" },
+  ).find((p) => p.id === "new");
+  assert.equal(match.model, "local.glb");
+});
+for (const profile of catalog(configs, {}).filter((p) => p.order <= 6)) {
+  test(profile.name + " animates and stays in frame", async () => {
+    const create = (
+      await import("./src/pets/placeholders/" + profile.placeholder + ".ts")
+    ).default;
+    const pet = await loadPet(profile, new AbortController().signal, async () =>
+      create(),
+    );
+    const box = new T.Box3();
+    const camera = new T.OrthographicCamera(-1.98, 1.98, 1.98, -1.98, 0.1, 30);
+    camera.position.set(0, 2.45, 10);
+    camera.lookAt(0, 1.54, 0);
+    const center = box.setFromObject(pet.root, true).getCenter(new T.Vector3());
+    camera.position.x = center.x;
+    camera.updateMatrixWorld();
+    const view = new T.Group();
+    view.matrixAutoUpdate = false;
+    view.matrix.copy(camera.matrixWorldInverse);
+    view.add(pet.root);
+    let first,
+      changed = false;
+    for (let i = 0; i < 50; i++) {
+      pet.update(i * 0.16);
+      view.updateMatrixWorld(true);
+      box.setFromObject(view, true);
+      assert.ok(
+        Math.max(
+          Math.abs(box.min.x),
+          Math.abs(box.min.y),
+          Math.abs(box.max.x),
+          Math.abs(box.max.y),
+        ) < 1.98,
+        JSON.stringify(box),
+      );
+      first ??= box.clone();
+      changed ||= !box.equals(first);
+    }
+    assert.ok(changed);
+    release(pet);
+  });
+}
+test("discard stale loads and release resources before the next pet starts", async () => {
+  const events = [];
+  const select = selection(
+    async (id) => {
+      events.push("load " + id);
+      const root = new T.Group();
+      const map = new T.Texture();
+      const mesh = new T.Mesh(
+        new T.BoxGeometry(),
+        new T.MeshBasicMaterial({ map }),
+      );
+      root.add(mesh);
+      for (const item of [mesh.geometry, mesh.material, map])
+        item.addEventListener("dispose", () => events.push("free " + id));
+      return { root, id };
+    },
+    (p) => {
+      if (p) events.push("show " + p.id);
+    },
+    (e) => {
+      throw e;
+    },
+  );
+  const first = select("A");
+  await Promise.resolve();
+  select("B");
+  await select("C");
+  await first;
+  await select("D");
+  await select();
+  assert.deepEqual(events, [
+    "load A",
+    "free A",
+    "free A",
+    "free A",
+    "load C",
+    "show C",
+    "free C",
+    "free C",
+    "free C",
+    "load D",
+    "show D",
+    "free D",
+    "free D",
+    "free D",
+  ]);
+});
+test("a broken GLB falls back to a scaled placeholder", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const pet = await loadPet(
+    { model: "data:application/octet-stream;base64,AAAAAA==", scale: 0.75 },
+    new AbortController().signal,
+    async () => ({ root: new T.Group() }),
+  );
+  assert.equal(console.warn.mock.callCount(), 1);
+  assert.equal(pet.root.scale.x, 0.75);
+  release(pet);
+});
+test("parse an embedded GLB triangle and normalize its height", async () => {
+  const scene = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [
+      {
+        bufferView: 0,
+        type: "VEC3",
+        componentType: 5126,
+        count: 3,
+        max: [1, 1, 0],
+        min: [0, 0, 0],
+      },
+    ],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    buffers: [{ byteLength: 36 }],
+  };
+  const json = JSON.stringify(scene);
+  const chunk = Buffer.from(json.padEnd(Math.ceil(json.length / 4) * 4));
+  const header = (...values) => Buffer.from(new Uint32Array(values).buffer);
+  const file = Buffer.concat([
+    header(0x46546c67, 2, 28 + chunk.length + 36, chunk.length, 0x4e4f534a),
+    chunk,
+    header(36, 0x004e4942),
+    Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer),
+  ]);
+  const pet = await readModel(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
+  );
+  pet.update(0.1);
+  assert.equal(new T.Box3().setFromObject(pet.root).max.y, 3.23);
+  release(pet);
+});
+
