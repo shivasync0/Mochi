@@ -13,12 +13,17 @@ The launcher uses the installed compiler with a Windows SDK extracted from Micro
 5. Move the pointer past the pet and check that its gaze eases toward you. Press W for a turn and walk. A longer walk can include a pause to sniff or check the surroundings. Watch the planted foot against a fixed point in the taskbar.
 6. Drag the pet upward and sideways, then release. Check for a swing, fall, compression and recovery. Press Escape to close.
 
+## Desktop size
+
+Press C, set **Desktop height**, and choose the pet to save it. Escape discards the change if you already have a pet. The default standing height is 128 logical pixels. The slider runs from 96 to 200. Windows maps logical pixels to physical pixels, so 128 at 150% scaling is about 192 physical pixels. Measuring the window itself includes transparent space for the tail, jumps and timer. Breathing, moving ears and different poses change the visible silhouette.
+
 ## Try the behaviors
 
 With the desktop pet focused, use these shortcuts.
 
 | Control | What to check |
 | --- | --- |
+| E | Cycle through Mochi’s expressions. In the chooser you can also click the speech bubble. |
 | 1 then W | Mochi drops to all fours, accelerates, slows and turns back. |
 | Z | Watch the 13.4-second bedtime sequence. Wait for a twitch, then press Z again or click once to wake. |
 | P | Preview a surprise. Try again after it finishes to see a different one. Cursor chases follow the pointer horizontally along the work area. Only pets with a tail chase it. |
@@ -28,7 +33,7 @@ With the desktop pet focused, use these shortcuts.
 
 During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Five minutes without interacting with the pet leads to a nap during ordinary desktop use. Automatic activity choices exclude the last selection. Surprises are spaced 90–240 seconds apart after the first one.
 
-Outside focus, the transparent window can still intercept clicks outside the pet. Cursor coordinates are used locally for gaze and dragging. Only the selected pet ID is saved. No telemetry is implemented.
+Outside focus, the transparent window can still intercept clicks outside the pet. Cursor coordinates are used locally for gaze and dragging. The selected pet ID and height are saved locally. No telemetry is implemented.
 
 ## Development
 
@@ -53,6 +58,18 @@ The renderer accepts a character factory returning a Three.js group and an updat
 [Watch the 34-second movement preview](../mochi-motion.webm)
 
 ![Mochi animation samples](../motion-review.png)
+
+## Face rig
+
+Use these exact relative morph target names on the facial meshes. Include the names in the glTF mesh's `extras.targetNames`. The player resolves each primitive's target indices independently.
+
+| Area | Target names |
+| --- | --- |
+| Eyes | `blink_left`, `blink_right`, `eyes_wide`, `eyes_happy` |
+| Eyebrows | `brows_up`, `brows_sad` |
+| Mouth and muzzle | `mouth_smile`, `mouth_frown`, `mouth_open`, `pout`, `cheeks_puff` |
+
+The shared Three.js player blends expressions in 0.25 seconds. Eye bones handle gaze, jaw rotation accompanies the open mouth, and the ears, head and chest follow the expression. The exported model contains the targets and skeletal clips. The expression presets and random blinks run in the app. The five procedural pets have no facial morph targets yet.
 
 ## Play and sound
 

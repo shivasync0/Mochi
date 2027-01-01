@@ -31,7 +31,11 @@ Press **Esc** to quit. The first launch opens the chooser. Drag the preview to r
 
 Try **W** to walk, **P** to play, **Z** to sleep or wake, and **F** for a quiet 25-minute focus session and five-minute break. During focus the window ignores clicks. Use Alt+Tab to select Mochi and press **F** again to stop early.
 
-![Choose your pet](chooser.png)
+Set **Desktop height** between 96 and 200 logical pixels in the chooser. The default is 128. For Mochi, click the speech bubble or press **E** to preview the next expression.
+
+![Choose your pet](chooser-size.png)
+
+![Seven expressions and the neutral pose](expressions.png)
 
 ## Preview the website
 
