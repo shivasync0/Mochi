@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
+import { stride } from "./walk.mjs";
 import { duration } from "./motion.mjs";
 const data = readFileSync("../shared/characters/mochi/model.glb");
 const { scene, animations } = await new GLTFLoader().parseAsync(
@@ -48,22 +49,22 @@ for (const clip of animations) {
     scene.updateMatrixWorld(true);
     if (i === 0) first = capture();
     if (clip.name === "walk") {
-      for (const [side, offset] of [
-        ["L", 0],
-        ["R", 0.5],
-      ]) {
-        const phase = (u + offset) % 1;
-        if (phase > 0.5) continue;
-        const p = scene
-          .getObjectByName("Foot_" + side)
-          .getWorldPosition(new T.Vector3());
-        const target = new T.Vector3(
-          side === "L" ? -0.41 : 0.41,
-          0.2,
-          0.185 - 0.6 * phase,
-        );
-        error = Math.max(error, p.distanceTo(target));
-      }
+      for (const fore of [false, true])
+        for (const side of ["L", "R"]) {
+          const phase = (u + (side === "R" ? 0.5 : 0) + (fore ? 0.75 : 0)) % 1;
+          if (phase > 0.6) continue;
+          const paw = scene.getObjectByName((fore ? "Paw_" : "Foot_") + side);
+          const edge = phase < 0.3 ? -0.06 : 0.085;
+          const p = paw.localToWorld(
+            new T.Vector3(0, fore ? -0.269 : -0.219, edge),
+          );
+          const target = new T.Vector3(
+            (side === "L" ? -1 : 1) * (fore ? 0.54 : 0.41),
+            0,
+            (fore ? 0.5 : -0.46) + stride * (0.3 - phase) + edge,
+          );
+          error = Math.max(error, p.distanceTo(target));
+        }
     }
   }
   const seam = Math.max(...capture().map((n, i) => Math.abs(n - first[i])));

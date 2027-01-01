@@ -6,7 +6,7 @@
   "placeholder": "mochi",
   "about": "Mochi settles in for long study sessions, perks up for tiny wins, and loves a nap between chapters.",
   "scale": 1,
-  "walkSpeed": 45,
+  "walkSpeed": 68,
   "dialogue": {
     "greeting": [
       "Want to study together?"

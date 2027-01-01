@@ -4,6 +4,7 @@ import * as T from "three";
 export interface Companion {
   stop?(): void;
   stride?: number;
+  cycle?: number;
   follow?: (
     t: number,
     dt: number,
@@ -155,10 +156,12 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       play("walk");
     const time = elapsed - started;
     const stride =
-      ((pet.stride ?? 0.6 * pet.root.scale.x) * canvas.clientHeight) /
+      ((pet.stride ?? 0.6) * pet.root.scale.x * canvas.clientHeight) /
       (2 * camera.top);
     const tempo =
-      walking && action === "walk" ? (walking.speed * 1.2) / stride : 1;
+      walking && action === "walk"
+        ? (walking.speed * (pet.cycle ?? 1.2)) / stride
+        : 1;
     const delta = dt * tempo;
     clock += delta;
     step += delta;
@@ -177,7 +180,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       );
     else preview?.(action, step, clock, dt, lookX * tracking, lookY * tracking);
     if (walking && action === "walk")
-      walking.advance((walking.direction * delta * stride) / 1.2);
+      walking.advance(
+        (walking.direction * delta * stride) / (pet.cycle ?? 1.2),
+      );
     const phase = Math.min(1, (elapsed - jump) / 0.82);
     const pulse = Math.sin(phase * Math.PI) ** 2;
     const swing = Math.sin(phase * Math.PI * 4) * pulse;

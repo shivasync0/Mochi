@@ -1,3 +1,4 @@
+import { walk as stridePose } from "./walk.mjs";
 import * as T from "three";
 import { sides, tailNames } from "./skin.mjs";
 
@@ -52,8 +53,8 @@ export const duration = {
 function pose(b, name, t) {
   const u = t / duration[name],
     wave = tau * u;
-  const walk = name === "walk",
-    lift = name === "picked_up",
+  if (name === "walk") return stridePose(b, u);
+  const lift = name === "picked_up",
     jump = name === "jump";
   const sit = name === "sit" || name === "sleep" ? smooth(0.05, 1.16, t) : 0;
   const sleep = name === "sleep" ? smooth(1.1, 2.7, t) : 0;
@@ -70,28 +71,23 @@ function pose(b, name, t) {
   const stretch = jump
     ? pulse(0.3, 0.43, 0.65, t) + 0.55 * pulse(0.76, 0.92, 1.035, t)
     : 0;
-  const sway = walk ? Math.sin(wave) : 0.52 * Math.sin(wave);
-  const stride = walk ? Math.cos(wave) : 0;
+  const sway = 0.52 * Math.sin(wave);
+
   b.Root.position.y = lift ? 0.46 + 0.04 * breath : 0.48 * height;
   b.Hips.position.set(
     0.051 * sway,
-    0.913 -
-      0.26 * sit -
-      0.07 * sleep -
-      0.18 * coil +
-      0.022 * stretch -
-      (walk ? 0.047 * Math.cos(2 * wave) : 0),
+    0.913 - 0.26 * sit - 0.07 * sleep - 0.18 * coil + 0.022 * stretch,
     -0.085 * sit,
   );
-  b.Hips.rotation.set(0, 0.115 * stride, 0.035 * sway);
+  b.Hips.rotation.set(0, 0, 0.035 * sway);
   b.Spine.rotation.set(
     0.08 * sit + 0.075 * sleep + 0.15 * coil,
-    -0.07 * stride,
+    0,
     -0.023 * sway,
   );
   b.Chest.rotation.set(
     -0.06 * sit + 0.055 * sleep,
-    -0.17 * stride,
+    0,
     0.056 * happy * Math.sin(3 * wave),
   );
   b.Chest.scale.set(
@@ -106,8 +102,7 @@ function pose(b, name, t) {
       0.12 * coil +
       0.085 * sleep +
       0.21 * sad -
-      0.11 * happy +
-      0.042 * stride,
+      0.11 * happy,
     0.29 * glance + 0.045 * sway,
     0.07 * Math.sin(wave) + 0.21 * sleep + 0.17 * sad,
   );
@@ -139,10 +134,7 @@ function pose(b, name, t) {
       elbow = b["LowerArm_" + s],
       hand = b["Paw_" + s];
     upper.rotation.set(
-      0.53 * d * stride +
-        0.1 * breath +
-        0.52 * height +
-        0.19 * lift * Math.sin(wave * 2 + d * 0.4),
+      0.1 * breath + 0.52 * height + 0.19 * lift * Math.sin(wave * 2 + d * 0.4),
       0,
       d * (1.65 * happy + 0.55 * height + 0.22 * lift - 0.16 * sleep),
     );
@@ -162,20 +154,15 @@ function pose(b, name, t) {
       b["Foot_" + s].rotation.x =
         0.35 + 0.12 * Math.sin(wave * 2 + d * 0.7 - 1);
     } else {
-      const cycle = (u + (d > 0 ? 0.5 : 0)) % 1;
-      const swing = walk ? Math.max(0, (cycle - 0.5) * 2) : 0;
-      // A virtual ground travels 0.60 units per cycle. The cubic swing matches its contact velocity.
-      const step = walk ? 0.15 - 0.6 * cycle + 0.6 * smooth(0, 1, swing) : 0;
-      const rise = 0.154 * Math.sin(Math.PI * swing) ** 2;
       plant(
         b,
         s,
         new V(
           d * (0.41 + 0.095 * sit),
-          0.2 + b.Root.position.y + rise + 0.105 * height + 0.145 * sit,
-          0.035 + step + 0.465 * sit + 0.115 * height,
+          0.2 + b.Root.position.y + 0.105 * height + 0.145 * sit,
+          0.035 + 0.465 * sit + 0.115 * height,
         ),
-        -1.26 * sit + 0.28 * Math.sin(tau * swing),
+        -1.26 * sit,
       );
     }
   }
@@ -203,7 +190,7 @@ export function animate(bones) {
     b.scale.clone(),
   ]);
   const clips = Object.entries(duration).map(([name, seconds]) => {
-    const count = Math.round(seconds * 30),
+    const count = Math.round(seconds * (name === "walk" ? 60 : 30)),
       times = [],
       channels = new Map();
     for (let i = 0; i <= count; i++) {

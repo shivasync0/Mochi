@@ -1,3 +1,4 @@
+import {stride} from "./walk.mjs";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { writeFileSync } from "node:fs";
 import { skin } from "./skin.mjs";
@@ -11,6 +12,7 @@ globalThis.FileReader = class {
   }
 };
 const { rig, bones } = skin();
+rig.userData.stride=stride;
 const animations = animate(bones);
 rig.updateMatrixWorld(true);
 const bytes = await new GLTFExporter().parseAsync(rig, {

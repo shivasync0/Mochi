@@ -100,7 +100,8 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
       last = t;
     },
     follow: tracking.apply,
-    stride: 0.6 * root.scale.x,
+    stride: Number(scene.children[0]?.userData.stride) || 0.6,
+    cycle: actions.get("walk")?.getClip().duration || 1.2,
     stop() {
       mixer.stopAllAction();
       mixer.uncacheRoot(scene);
