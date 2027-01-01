@@ -49,7 +49,7 @@ export function expression(root: T.Group) {
       }
       active = false;
     },
-    apply(name: Moment, t: number, d: number) {
+    apply(name: Moment, t: number, d: number, planted = false) {
       for (const p of poses) {
         p.q.copy(p.n.quaternion);
         p.s.copy(p.n.scale);
@@ -171,7 +171,7 @@ export function expression(root: T.Group) {
       head?.rotateX(pitch);
       head?.rotateY(look);
       head?.rotateZ(tilt);
-      chest?.rotateX(bend);
+      if (!planted) chest?.rotateX(bend);
       lids.forEach((l) => {
         if (l) l.scale.y *= 1 - 0.958 * Math.min(1, blink);
       });

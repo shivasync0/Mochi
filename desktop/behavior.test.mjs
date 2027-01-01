@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pick, session, minute, touch } from "./src/routine.ts";
-import { travel } from "./generated/engine/gait.ts";
+import { travel, stroll } from "./generated/engine/gait.ts";
 import { duration, expression } from "./generated/engine/personality.ts";
 import { readModel, release } from "./generated/pets/loader.ts";
 
@@ -189,4 +189,13 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
   assert.equal(timer, null);
   key("w");
   assert.equal(events.at(-1), "walk");
+});
+
+test("a sniff pauses travel on a support phase and resumes without a step jump", () => {
+  const { at, pauseAt } = stroll(210, 68, 70, 2.3);
+  const planted = at(pauseAt);
+  assert.equal(planted, 108.5);
+  assert.equal(at(pauseAt + 2.28), planted);
+  assert.ok(at(pauseAt + 2.31) - planted < 0.001);
+  assert.equal(at(10), 210);
 });

@@ -1,4 +1,4 @@
-import { travel } from "./gait.ts";
+import { stroll } from "./gait.ts";
 import { expression, duration, type Moment } from "./personality.ts";
 import { Spring, posePreview, type Action } from "./motion.ts";
 import * as T from "three";
@@ -111,7 +111,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   let moment: { name: Moment; since: number; side: number } | undefined;
   let walking: {
     direction: number;
-    at: (t: number) => number;
+    progress?: ReturnType<typeof stroll>;
+    speed: number;
+    pause?: "sniff" | "survey";
     distance: number;
     done: () => void;
     previous: number;
@@ -192,10 +194,23 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       (2 * camera.top);
     let delta = dt;
     const trip = action === "walk" ? walking : null;
+    let resting: "sniff" | "survey" | undefined;
+    let restTime = 0;
     if (trip) {
       // Hold the first contact during the posture change. Both ground
       // travel and the mixer then advance from the exact same displacement.
-      const distance = trip.at(time - 0.25);
+      if (framing === 1 || !pet.follow) {
+        trip.progress ??= stroll(
+          trip.distance,
+          trip.speed,
+          stride,
+          trip.pause ? duration[trip.pause] : 0,
+        );
+      }
+      const distance = trip.progress?.at(time - 0.25) ?? 0;
+      restTime = time - 0.25 - (trip.progress?.pauseAt ?? Infinity);
+      if (trip.pause && restTime >= 0 && restTime < duration[trip.pause])
+        resting = trip.pause;
       const dx = distance - trip.previous;
       trip.previous = distance;
       delta = (dx * (pet.cycle ?? 1.2)) / stride;
@@ -228,7 +243,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       );
     const gesture = moment
       ? layer?.apply(moment.name, time, moment.side)
-      : undefined;
+      : resting
+        ? layer?.apply(resting, restTime, trip!.direction, true)
+        : undefined;
     const phase = Math.min(1, (elapsed - jump) / 0.82);
     const pulse = Math.sin(phase * Math.PI) ** 2;
     const swing = Math.sin(phase * Math.PI * 4) * pulse;
@@ -309,12 +326,14 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       distance: number,
       advance: (dx: number) => void,
       done: () => void,
+      pause?: "sniff" | "survey",
     ) {
       play("idle");
       yaw = (direction * Math.PI) / 2;
       walking = {
         direction,
-        at: travel(distance, speed),
+        speed,
+        pause,
         distance,
         advance,
         done,

@@ -60,6 +60,7 @@ export async function roam(
       writing = false;
     }
   }
+  let previousPause: "sniff" | "survey" | undefined;
   let last = "",
     lastPlay = "",
     sleeping = false,
@@ -141,6 +142,13 @@ export async function roam(
         finish();
         return;
       }
+      const pause =
+        activity === "walk" && distance >= 145 && Math.random() < 0.45
+          ? previousPause === "sniff"
+            ? "survey"
+            : "sniff"
+          : undefined;
+      if (pause) previousPause = pause;
       stage.walk(
         direction,
         speed * (activity === "chase" ? 2.12 : 1),
@@ -150,6 +158,7 @@ export async function roam(
           void move();
         },
         finish,
+        pause,
       );
     } else {
       stage.faceFront();

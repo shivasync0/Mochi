@@ -24,7 +24,7 @@ export function pawPath(
 // Sampling absolute distance keeps the last step exact across uneven frames.
 export function travel(distance: number, speed: number) {
   const ramp = Math.min(0.48, distance / speed);
-  const duration = distance / speed + ramp;
+  const duration = travelTime(distance, speed);
   const start = (t: number) => {
     const u = t / ramp;
     return speed * ramp * u * u * u * (1 - 0.5 * u);
@@ -35,5 +35,32 @@ export function travel(distance: number, speed: number) {
     if (time < ramp) return start(time);
     if (time > duration - ramp) return distance - start(duration - time);
     return speed * (time - 0.5 * ramp);
+  };
+}
+
+function travelTime(distance: number, speed: number) {
+  return distance / speed + Math.min(0.48, distance / speed);
+}
+
+// Stop just after touchdown while three paws support the weight, keeping
+// the continuous stride clock intact for the second half of the walk.
+export function stroll(
+  distance: number,
+  speed: number,
+  stride: number,
+  pause: number,
+) {
+  const half = stride * 0.5;
+  const split = (Math.floor(distance / (2 * half)) + 0.1) * half;
+  if (!pause || split <= half || distance - split < half) {
+    return { at: travel(distance, speed), pauseAt: Infinity };
+  }
+  const pauseAt = travelTime(split, speed);
+  const first = travel(split, speed),
+    last = travel(distance - split, speed);
+  return {
+    pauseAt,
+    at: (t: number) =>
+      t < pauseAt ? first(t) : split + last(t - pauseAt - pause),
   };
 }
