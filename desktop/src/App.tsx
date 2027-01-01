@@ -1,3 +1,4 @@
+import { roam } from "./roam";
 import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -60,7 +61,7 @@ export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<ReturnType<typeof mountScene> | null>(null);
   const choose = useRef<ReturnType<typeof selection> | null>(null);
-  const drag = useRef({ start: 0, x: 0 });
+  const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
   const pet = pets[index];
   useEffect(() => {
     try {
@@ -97,11 +98,23 @@ export default function App() {
     const size = open
       ? new LogicalSize(Math.floor(880 * scale), Math.floor(578 * scale))
       : new LogicalSize(340, 340);
+    const controller = new AbortController();
     void win
       .setSize(size)
-      .then(() => win.center())
+      .then(async () => {
+        if (controller.signal.aborted) return;
+        if (open) await win.center();
+        else if (canvas.current && stage.current)
+          await roam(
+            canvas.current,
+            stage.current,
+            pet.walkSpeed,
+            controller.signal,
+          );
+      })
       .catch(console.error);
-  }, [open]);
+    return () => controller.abort();
+  }, [open, pet.walkSpeed]);
   function close() {
     if (open && saved >= 0) {
       setIndex(saved);
@@ -163,10 +176,22 @@ export default function App() {
           hidden={failed}
           onPointerDown={(e) => {
             if (e.button !== 0) return;
-            drag.current = { start: e.clientX, x: e.clientX };
+            drag.current = {
+              start: e.clientX,
+              x: e.clientX,
+              screenX: e.screenX,
+              screenY: e.screenY,
+            };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
+            if (open) {
+              const box = e.currentTarget.getBoundingClientRect();
+              stage.current?.look(
+                (2 * (e.clientX - box.left)) / box.width - 1,
+                (2 * (e.clientY - box.top)) / box.height - 1,
+              );
+            }
             if (open && e.currentTarget.hasPointerCapture(e.pointerId)) {
               stage.current?.rotate((e.clientX - drag.current.x) * 0.016);
               drag.current.x = e.clientX;
@@ -175,7 +200,10 @@ export default function App() {
           onPointerUp={(e) => {
             if (
               e.button === 0 &&
-              Math.abs(e.clientX - drag.current.start) < 5
+              Math.hypot(
+                e.screenX - drag.current.screenX,
+                e.screenY - drag.current.screenY,
+              ) < 5
             ) {
               stage.current?.react();
               sound("pet");

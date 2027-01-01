@@ -4,10 +4,9 @@ export type Action = Parameters<NonNullable<Companion["play"]>>[0];
 export class Spring {
   x = 0;
   v = 0;
-  constructor(
-    private stiffness = 100,
-    private drag = 15,
-  ) {}
+  private stiffness:number
+  private drag:number
+  constructor(stiffness=100,drag=15){this.stiffness=stiffness;this.drag=drag}
   tick(target: number, dt: number) {
     const steps = Math.max(1, Math.ceil(dt * 120));
     for (let i = 0; i < steps; i++) {
@@ -162,3 +161,4 @@ export function posePreview(pet: Companion) {
     eyes.forEach((n) => (n.scale.y *= 1 - 0.95 * blink));
   };
 }
+
