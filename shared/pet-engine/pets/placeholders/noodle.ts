@@ -1,6 +1,6 @@
 import { group, oval, cord, rig, sides, smile, gem } from "./rig.ts";
 export default function noodle() {
-  const { body, head, eye, blush, idle } = rig();
+  const { body, head, eye, blush, idle } = rig(3.146);
   body.name = "noodle";
   const pink = 0xffa6b2,
     berry = 0xdf326a,

@@ -3,10 +3,11 @@ import { group, oval, cord } from "./shapes.ts";
 import { coat } from "./fur.ts";
 export { T, group, oval, cord, coat };
 export const sides = [-1, 1];
-export function rig() {
+export function rig(standingHeight: number) {
   const root = new T.Group(),
     body = group(root, 0, 0, 0),
     head = group(body, 0, 2, 0);
+  root.userData.standingHeight = standingHeight;
   head.name = "Head";
   const eyes: T.Group[] = [];
   function eye(x: number, y: number, z: number, size: number, iris: number) {

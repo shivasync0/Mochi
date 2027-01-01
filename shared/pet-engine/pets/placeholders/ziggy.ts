@@ -1,6 +1,6 @@
 import { T, group, oval, cord, rig, sides, fluff, coat, gem } from "./rig.ts";
 export default function ziggy() {
-  const { body, head, eye, idle } = rig();
+  const { body, head, eye, idle } = rig(3.484);
   body.name = "ziggy";
   const sand = 0xf2a04c,
     cream = 0xffedc9,

@@ -1,6 +1,6 @@
 import { T, group, oval, cord, rig, sides, fluff, gem } from "./rig.ts";
 export default function pip() {
-  const { body, head, eye, idle } = rig();
+  const { body, head, eye, idle } = rig(3.311);
   body.name = "pip";
   const coffee = 0x805139,
     honey = 0xd09755,

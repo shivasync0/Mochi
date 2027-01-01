@@ -1,7 +1,7 @@
 import { T, group, oval, cord, rig, sides, gem } from "./rig.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 export default function byte() {
-  const { head, body, idle } = rig();
+  const { head, body, idle } = rig(3.299);
   body.name = "byte";
   const white = 0xe0f3fa,
     blue = 0x3256b9,

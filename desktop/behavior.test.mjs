@@ -1,3 +1,4 @@
+import { faceRig, moods, moodFor } from "./generated/engine/face.ts";
 import { frameFor, petHeight } from "./src/size.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -208,4 +209,58 @@ test("saved heights stay within range and logical frames leave room for motion",
   assert.equal(petHeight("158"), 158);
   assert.equal(petHeight("201"), 200);
   assert.deepEqual(frameFor(128), { width: 208, height: 181 });
+});
+
+test("the exported face blends in a quarter second, with independent lids and random blinks", async () => {
+  const bytes = readFileSync("generated/characters/mochi/model.glb");
+  const pet = await readModel(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
+  );
+  const rig = faceRig(pet.root, () => 0.5);
+  const mesh = pet.root.getObjectByName("Mochi_face_soft");
+  const weight = (name) =>
+    mesh.morphTargetInfluences[mesh.morphTargetDictionary[name]];
+  const head = pet.root.getObjectByName("Head");
+  const before = head.quaternion.clone();
+  const frame = (mood, dt) => {
+    rig.apply(mood, dt);
+    for (const v of mesh.morphTargetInfluences) assert.ok(v >= 0 && v <= 1);
+    rig.restore();
+    assert.deepEqual(head.quaternion.toArray(), before.toArray());
+  };
+  frame("Happy", 0.125);
+  assert.equal(weight("eyes_happy"), 0.5);
+  frame("Happy", 0.125);
+  assert.equal(weight("eyes_happy"), 1);
+  frame("Sad", 0.125);
+  assert.equal(weight("mouth_smile"), 0.5);
+  assert.equal(weight("mouth_frown"), 0.5);
+  frame("Neutral", 0.25);
+  const left = pet.root.getObjectByName("Eyelid_L");
+  left.scale.y = 0.044;
+  frame("Neutral", 0.01);
+  assert.ok(weight("blink_left") > 0.99);
+  assert.equal(weight("blink_right"), 0);
+  left.scale.y = 1;
+  let closed = false;
+  for (let i = 0; i < 140; i++) {
+    frame("Neutral", 1 / 30);
+    if (weight("blink_left") > 0.9) closed = true;
+  }
+  assert.ok(closed);
+  for (const name of moods) {
+    frame(name, 0.25);
+    assert.ok(
+      mesh.morphTargetInfluences.some((x) => x > 0.25),
+      name,
+    );
+  }
+  frame("Sleepy", 0.25);
+  assert.equal(weight("blink_left"), 0.5);
+  frame("Sleepy", 0.83);
+  assert.ok(weight("mouth_open") > 0.95);
+  assert.equal(moodFor("idle", 1, "pout"), "Pouting");
+  assert.equal(moodFor("idle", 2.5, "dance"), "Proud");
+  assert.equal(moodFor("idle", 1.1, "sneeze"), "Surprised");
+  release(pet);
 });

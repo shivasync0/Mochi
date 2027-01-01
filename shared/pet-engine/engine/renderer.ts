@@ -1,3 +1,4 @@
+import { faceRig, moodFor, moods, type Mood } from "./face.ts";
 import { stroll } from "./gait.ts";
 import { expression, duration, type Moment } from "./personality.ts";
 import { Spring, posePreview, type Action } from "./motion.ts";
@@ -111,6 +112,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     clock = 0,
     step = 0;
   let preview: ReturnType<typeof posePreview> | undefined;
+  let face: ReturnType<typeof faceRig>;
+  let demo: { mood: Mood; until: number } | undefined;
+  let nextMood = 0;
   let layer: ReturnType<typeof expression> | undefined;
   let moment: { name: Moment; since: number; side: number } | undefined;
   let walking: {
@@ -134,6 +138,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     if (!pet) return;
     if (name !== "walk") walking = null;
     moment = undefined;
+    demo = undefined;
     action = name;
     started = elapsed;
     step = 0;
@@ -257,6 +262,11 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       : resting
         ? layer?.apply(resting, restTime, trip!.direction, true)
         : undefined;
+    if (demo && elapsed >= demo.until) demo = undefined;
+    const mood =
+      demo?.mood ??
+      moodFor(action, resting ? restTime : time, moment?.name ?? resting);
+    face?.apply(mood, dt, action === "walk", action === "sleep" && time > 5);
     const phase = Math.min(1, (elapsed - jump) / 0.82);
     const pulse = Math.sin(phase * Math.PI) ** 2;
     const swing = Math.sin(phase * Math.PI * 4) * pulse;
@@ -289,6 +299,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
     shadow.visible = !(carrying && !gallery);
     renderer.render(scene, camera);
+    face?.restore();
     layer?.restore();
     if (trip && trip.previous >= trip.distance) {
       play("idle");
@@ -297,6 +308,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     }
     if (
       walking ||
+      (demo && (Number.isFinite(demo.until) || elapsed - started < 1)) ||
       moment ||
       airborne ||
       carrying ||
@@ -323,6 +335,16 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    expressions: () => (face ? (["Neutral", ...moods] as Mood[]) : []),
+    previewExpression(mood: Mood) {
+      if (face) demo = { mood, until: Infinity };
+    },
+    nextExpression() {
+      if (!face) return;
+      const mood = moods[nextMood++ % moods.length];
+      demo = { mood, until: elapsed + 2.75 };
+      return mood;
+    },
     desktopHeight(height?: number) {
       desiredHeight = height;
       resize();
@@ -383,6 +405,18 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       if (elapsed - jump < 0.82) return;
       move = (move + 1) % 4;
       jump = elapsed;
+      if (face)
+        demo = {
+          mood:
+            move === 2
+              ? "Surprised"
+              : move === 3
+                ? "Proud"
+                : move === 1
+                  ? "Happy"
+                  : "Curious",
+          until: elapsed + 1.14,
+        };
     },
     show(next?: Companion) {
       clearTimeout(timeout);
@@ -391,16 +425,23 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       pet = next;
       renderer.renderLists.dispose();
       renderer.clear();
+      face = undefined;
+      nextMood = 0;
       layer = undefined;
       preview = undefined;
       if (!pet) return;
       framing = 0;
       preview = posePreview(pet);
       layer = expression(pet.root);
+      face = faceRig(pet.root);
       if (!pet.play) pet.update(0);
       pet.root.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(pet.root, true);
-      standingHeight = Math.max(0.01, bounds.max.y - bounds.min.y);
+      // A procedural rig can supply the mean standing height over idle,
+      // so moving antennae and ear tips do not define the scale.
+      standingHeight =
+        pet.root.userData.standingHeight * pet.root.scale.y ||
+        Math.max(0.01, bounds.max.y - bounds.min.y);
       camera.position.x = (bounds.min.x + bounds.max.x) / 2;
       shadow.position.x = camera.position.x * 0.54;
       pivot.position.x = camera.position.x;

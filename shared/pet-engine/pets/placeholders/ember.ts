@@ -1,6 +1,6 @@
 import { T, group, oval, cord, rig, sides, smile, gem } from "./rig.ts";
 export default function ember() {
-  const { body, head, eye, idle } = rig();
+  const { body, head, eye, idle } = rig(3.236);
   body.name = "ember";
   const violet = 0x7843bf,
     lilac = 0xc582ef,
