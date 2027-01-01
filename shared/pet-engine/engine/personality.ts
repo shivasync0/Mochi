@@ -89,7 +89,7 @@ export function expression(root: T.Group) {
         case "sneeze": {
           const inhale = pulse(t, 0.08, 0.78, 0.99);
           const burst = pulse(t, 0.81, 1.01, 1.29);
-          const shock = pulse(t, 1.06, 1.27, 1.71);
+          const shock = pulse(t, 1.21, 1.4, 1.71);
           pitch = -0.27 * inhale + 0.51 * burst - 0.22 * shock;
           blink = 0.65 * inhale + burst;
           flick = -0.43 * burst + 0.26 * shock;
@@ -120,8 +120,8 @@ export function expression(root: T.Group) {
           reach = 0.22 * hold;
           break;
         case "pout":
-          yaw = -d * 2.19 * hold;
-          look = 0.52 * d * hold;
+          yaw = -d * 1.16 * smooth(t, 0.18, 0.79) * (1 - smooth(t, 2.21, 3.1));
+          look = 0.31 * d * hold;
           pitch = 0.19 * hold;
           blink = 0.45 * hold;
           flick = -0.28 * hold;

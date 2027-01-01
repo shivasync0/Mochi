@@ -1,61 +1,100 @@
-import {turnPrep,impact} from "./generated/engine/gait.ts";
-import {test} from "node:test";
+import { faceRig } from "./generated/engine/face.ts";
+import { turnPrep, impact } from "./generated/engine/gait.ts";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {readModel,release} from "./generated/pets/loader.ts";
-import {Vector3} from "three";
+import { readFileSync } from "node:fs";
+import { readModel, release } from "./generated/pets/loader.ts";
+import { Vector3 } from "three";
 
-async function model(){
- const b=readFileSync("generated/characters/mochi/model.glb");
- return readModel(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
+async function model() {
+  const b = readFileSync("generated/characters/mochi/model.glb");
+  return readModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 }
 
-test("a glance leads with eyes, then head, then chest",async()=>{
- const pet=await model();
- const part=id=>pet.root.getObjectByName(id);
- const frame=(i)=>{
-   pet.update(i/60,1/60);pet.follow(i/60,1/60,1,0,"idle",0);
-   return [part("Eye_L").position.x/.03,part("Head").rotation.y/.217,part("Chest").rotation.y/.081]
- };
- const first=frame(1);
- assert.ok(first[0]>.08&&first[1]<.02&&first[2]<.002);
- for(let i=2;i<16;i++)frame(i);
- const next=frame(16);
- assert.ok(next[0]>next[1] && next[1]>next[2] && next[2]>0);
- release(pet);
+test("a glance leads with eyes, then head, then chest", async () => {
+  const pet = await model();
+  const part = (id) => pet.root.getObjectByName(id);
+  const frame = (i) => {
+    pet.update(i / 60, 1 / 60);
+    pet.follow(i / 60, 1 / 60, 1, 0, "idle", 0);
+    return [
+      part("Eye_L").position.x / 0.03,
+      part("Head").rotation.y / 0.217,
+      part("Chest").rotation.y / 0.081,
+    ];
+  };
+  const first = frame(1);
+  assert.ok(first[0] > 0.08 && first[1] < 0.02 && first[2] < 0.002);
+  for (let i = 2; i < 16; i++) frame(i);
+  const next = frame(16);
+  assert.ok(next[0] > next[1] && next[1] > next[2] && next[2] > 0);
+  release(pet);
 });
 
-test("breathing continues in a held sit and a paused walk keeps the paws still",async()=>{
- const pet=await model();
- const part=id=>pet.root.getObjectByName(id);
- pet.play("sit");
- const heights=[];
- for(let i=1;i<=240;i++){
-  pet.update(i/30,1/30);pet.follow(i/30,1/30,0,0,"sit",0);
-  if(i>90)heights.push(part("Chest").scale.y);
- }
- assert.ok(Math.max(...heights)-Math.min(...heights)>.032);
- pet.play("walk");
- const contacts=["Paw_L","Paw_R","Foot_L","Foot_R"].map(part);
- let start;
- for(let i=0;i<120;i++){
-   pet.update(8,1/30);pet.follow(8,1/30,.4,.27,"walk",0);
-   const current=contacts.map(b=>b.getWorldPosition(new Vector3()));
-   if(i===12)start=current;
-   if(i>12)current.forEach((p,j)=>assert.ok(p.distanceTo(start[j])<1e-6));
- }
- release(pet);
+test("breathing continues in a held sit and a paused walk keeps the paws still", async () => {
+  const pet = await model();
+  const part = (id) => pet.root.getObjectByName(id);
+  pet.play("sit");
+  const heights = [];
+  for (let i = 1; i <= 240; i++) {
+    pet.update(i / 30, 1 / 30);
+    pet.follow(i / 30, 1 / 30, 0, 0, "sit", 0);
+    if (i > 90) heights.push(part("Chest").scale.y);
+  }
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 0.032);
+  pet.play("walk");
+  const contacts = ["Paw_L", "Paw_R", "Foot_L", "Foot_R"].map(part);
+  let start;
+  for (let i = 0; i < 120; i++) {
+    pet.update(8, 1 / 30);
+    pet.follow(8, 1 / 30, 0.4, 0.27, "walk", 0);
+    const current = contacts.map((b) => b.getWorldPosition(new Vector3()));
+    if (i === 12) start = current;
+    if (i > 12)
+      current.forEach((p, j) => assert.ok(p.distanceTo(start[j]) < 1e-6));
+  }
+  release(pet);
 });
 
+test("a directional glance and weight shift precede a turn and impact is bounded", () => {
+  for (const side of [-1, 1]) {
+    assert.equal(turnPrep(0.04, side).gaze, side);
+    assert.equal(turnPrep(0.18, side).turn, false);
+    assert.equal(turnPrep(0.18, side).load, side);
+    assert.equal(turnPrep(0.2, side).turn, true);
+    assert.ok(Math.abs(turnPrep(0.5, side).load) < 0.001);
+  }
+  assert.ok(impact(80) < impact(800));
+  assert.equal(impact(1200), impact(3000));
+});
 
-test("a directional glance and weight shift precede a turn and impact is bounded",()=>{
- for(const side of [-1,1]){
-   assert.equal(turnPrep(.04,side).gaze,side);
-   assert.equal(turnPrep(.18,side).turn,false);
-   assert.equal(turnPrep(.18,side).load,side);
-   assert.equal(turnPrep(.2,side).turn,true);
-   assert.ok(Math.abs(turnPrep(.5,side).load)<.001);
- }
- assert.ok(impact(80)<impact(800));
- assert.equal(impact(1200),impact(3000));
+test("surprise goes eyes, ears, hop, exhale and sadness reaches the tail last", async () => {
+  const pet = await model(),
+    rig = faceRig(pet.root, () => 1);
+  const mesh = pet.root.getObjectByName("Mochi_face_soft");
+  const read = (k) => mesh.morphTargetInfluences[mesh.morphTargetDictionary[k]];
+  const sample = (mood, dt) => {
+    const beat = rig.apply(mood, dt);
+    const angle = (n) => pet.root.getObjectByName(n).rotation.z;
+    const out = {
+      wide: read("eyes_wide"),
+      brows: read("brows_sad"),
+      ear: angle("Ear_R"),
+      tail: angle("Tail_04"),
+      hop: beat.hop,
+    };
+    rig.restore();
+    return out;
+  };
+  const first = sample("Surprised", 0.082);
+  assert.ok(first.wide > 0.2 && first.ear === 0 && first.hop === 0);
+  assert.ok(sample("Surprised", 0.18).ear > 0.1);
+  assert.ok(sample("Surprised", 0.205).hop > 0.14);
+  assert.ok(sample("Surprised", 0.77).wide < 0.1);
+  sample("Neutral", 0.5);
+  const drop = sample("Sad", 0.091);
+  assert.ok(drop.ear < 0 && drop.brows === 0 && drop.tail === 0);
+  assert.ok(sample("Sad", 0.18).brows > 0.5);
+  assert.ok(sample("Sad", 0.35).tail > 0.29);
+  release(pet);
 });

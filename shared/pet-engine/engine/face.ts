@@ -36,7 +36,9 @@ type Pose = Partial<
     | "earR"
     | "lean"
     | "jaw"
-    | "chest",
+    | "chest"
+    | "tail"
+    | "lift",
     number
   >
 >;
@@ -50,6 +52,7 @@ const poses: Record<Mood, Pose> = {
     earR: 0.24,
     pitch: -0.07,
     lean: 0.09,
+    lift: 0.064,
   },
   Curious: {
     eyes_wide: 0.89,
@@ -74,6 +77,7 @@ const poses: Record<Mood, Pose> = {
     earR: -0.23,
     pitch: 0.085,
     lean: -0.08,
+    tail: 0.32,
     chest: 0.08,
   },
   Pouting: {
@@ -128,15 +132,21 @@ export function moodFor(action: Action, t: number, moment?: Moment): Mood {
   }
   switch (action) {
     case "happy":
-      return t < 1.35 ? "Happy" : "Proud";
+      return t < 1.35 ? "Happy" : t < 2.34 ? "Proud" : "Neutral";
     case "sad":
-      return "Sad";
+      return t < 2.62 ? "Sad" : "Neutral";
     case "sleep":
       return t < 2.3 || t > 11 ? "Sleepy" : "Neutral";
     case "picked_up":
       return t < 0.93 ? "Surprised" : "Curious";
     case "jump":
-      return t < 0.35 ? "Curious" : t < 1.25 ? "Happy" : "Proud";
+      return t < 0.35
+        ? "Curious"
+        : t < 1.25
+          ? "Happy"
+          : t < 1.99
+            ? "Proud"
+            : "Neutral";
     default:
       return "Neutral";
   }
@@ -161,7 +171,9 @@ export function faceRig(root: T.Object3D, random = Math.random) {
     ears = [bone("Ear_L"), bone("Ear_R")];
   const chest = bone("Chest"),
     lids = [bone("Eyelid_L"), bone("Eyelid_R")];
-  const nodes = [head, jaw, ...ears, chest, ...lids]
+  const tail = [bone("Tail_04"), bone("Tail_05"), bone("Tail_06")];
+  const arms = [bone("UpperArm_L"), bone("UpperArm_R")];
+  const nodes = [head, jaw, ...ears, chest, ...lids, ...tail, ...arms]
     .filter((node): node is T.Object3D => !!node)
     .map((node) => ({
       node,
@@ -173,11 +185,33 @@ export function faceRig(root: T.Object3D, random = Math.random) {
   const keys = Array.from(
     new Set(Object.values(poses).flatMap((p) => Object.keys(p))),
   ) as (keyof Pose)[];
+  const smooth = T.MathUtils.smoothstep;
+  const waits: Partial<Record<Mood, Pose>> = {
+    Sad: {
+      brows_sad: 0.105,
+      pitch: 0.195,
+      lean: 0.21,
+      chest: 0.225,
+      tail: 0.34,
+    },
+    Surprised: { earL: 0.085, earR: 0.105, pitch: 0.1, jaw: 0.07, chest: 0.16 },
+    Happy: { lift: 0.06, earL: 0.1, earR: 0.125, lean: 0.11 },
+    Pouting: { turn: 0.135, tilt: 0.09 },
+    Curious: { tilt: 0.09, earL: 0.11, earR: 0.135, chest: 0.17 },
+    Neutral: { earL: 0.04, earR: 0.055, tail: 0.129 },
+  };
   let current: Mood = "Neutral",
     elapsed = 0,
     blinkIn = 1.2 + random() * 3;
   return {
-    apply(mood: Mood, dt: number, planted = false, resting = false) {
+    apply(
+      mood: Mood,
+      dt: number,
+      planted = false,
+      resting = false,
+      free = true,
+      fatigue = 0,
+    ) {
       for (const { node, q, s } of nodes) {
         q.copy(node.quaternion);
         s.copy(node.scale);
@@ -191,17 +225,39 @@ export function faceRig(root: T.Object3D, random = Math.random) {
       }
       elapsed += dt;
 
-      const mix = T.MathUtils.smoothstep(elapsed, 0, 0.25);
-      for (const key of keys)
+      const relief = mood === "Surprised" ? smooth(elapsed, 0.63, 1.07) : 0;
+      const joy =
+        mood === "Happy" ? Math.sin(Math.PI * smooth(elapsed, 0.05, 0.86)) : 0;
+      for (const key of keys) {
+        const delay = waits[mood]?.[key] ?? 0;
+        let target = poses[mood][key] ?? 0;
+        if (mood === "Surprised") {
+          if (key === "earL" || key === "earR") {
+            const raised = key === "earL" ? -0.29 : 0.29;
+            target = T.MathUtils.lerp(
+              raised,
+              target,
+              smooth(elapsed, 0.29, 0.54),
+            );
+          }
+          target = T.MathUtils.lerp(
+            target,
+            key === "mouth_smile" ? 0.34 : 0,
+            relief,
+          );
+        }
+        if (key === "eyes_happy" && mood === "Happy")
+          target *= 1 - smooth(elapsed, 0.66, 0.96);
         values[key] = T.MathUtils.lerp(
           from[key] ?? 0,
-          poses[mood][key] ?? 0,
-          mix,
+          target,
+          smooth(elapsed - delay, 0, 0.25),
         );
+      }
       const v = (key: keyof Pose) => values[key] ?? 0;
       const sleepy = current === "Sleepy";
       blinkIn -= dt;
-      const span = sleepy ? 0.63 : 0.185;
+      const span = sleepy ? 0.63 : 0.176 + 0.183 * fatigue;
       const blink =
         blinkIn < 0 ? Math.sin(Math.PI * Math.min(1, -blinkIn / span)) ** 2 : 0;
       if (blinkIn < -span) blinkIn = 2.15 + random() * 4;
@@ -221,7 +277,13 @@ export function faceRig(root: T.Object3D, random = Math.random) {
         if (lid) lid.scale.y = 1;
         return (
           (1 - happy) *
-          Math.max(baked, blink, v(i ? "blink_right" : "blink_left"))
+          Math.max(
+            baked,
+            Math.min(1,happy*1.95),
+            blink,
+            relief * (1 - smooth(elapsed, 1.06, 1.31)) * 0.62,
+            v(i ? "blink_right" : "blink_left"),
+          )
         );
       });
       const wide = Math.max(
@@ -257,10 +319,32 @@ export function faceRig(root: T.Object3D, random = Math.random) {
       head?.rotateX(v("pitch") - 0.19 * yawn);
       head?.rotateY(v("turn"));
       head?.rotateZ(v("tilt"));
-      if (!planted) {
+      const startle = mood === "Surprised" && free;
+      const air = startle
+        ? T.MathUtils.clamp((elapsed - 0.32) / 0.295, 0, 1)
+        : 0;
+      const recoil = 4 * air * (1 - air);
+      if (!planted && !resting) {
+        const lift = v("lift");
+        if (chest) chest.scale.y *= 1 + lift + 0.082 * joy + 0.065 * recoil;
+        arms.forEach((arm, i) =>
+          arm?.rotateZ(
+            (i ? 1 : -1) * (lift * 2.1 + 0.39 * joy + 0.52 * recoil),
+          ),
+        );
+        tail.forEach((node, i) => node?.rotateZ(v("tail") * (1 - i * 0.24)));
         chest?.rotateX(v("chest"));
         chest?.rotateZ(v("lean"));
       }
+      return free
+        ? {
+            hop: 0.153 * recoil,
+            squeeze: startle
+              ? 0.05 * Math.exp(-(((elapsed - 0.279) / 0.062) ** 2)) +
+                0.061 * Math.exp(-(((elapsed - 0.635) / 0.079) ** 2))
+              : 0,
+          }
+        : undefined;
     },
     restore() {
       for (const { node, q, s } of nodes) {

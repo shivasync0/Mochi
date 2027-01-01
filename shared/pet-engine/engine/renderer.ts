@@ -282,7 +282,14 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const mood =
       demo?.mood ??
       moodFor(action, resting ? restTime : time, moment?.name ?? resting);
-    face?.apply(mood, dt, action === "walk", action === "sleep" && time > 5);
+    const feeling = face?.apply(
+      mood,
+      dt,
+      action === "walk",
+      action === "sleep" && time > 5,
+      action === "idle" && !moment && elapsed - jump > 0.82,
+    );
+
     const phase = Math.min(1, (elapsed - jump) / 0.82);
     const pulse = Math.sin(phase * Math.PI) ** 2;
     const swing = Math.sin(phase * Math.PI * 4) * pulse;
@@ -290,9 +297,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const spin = move === 2 ? Math.PI * 2 * phase * phase * (3 - 2 * phase) : 0;
     const bow = move === 3 ? 0.38 * pulse : 0;
     const hop = move === 1 ? 0.13 * Math.sin(phase * 2 * Math.PI) ** 2 : 0;
-    const compression = squash - (gesture?.squish ?? 0);
+    const compression =
+      squash - (gesture?.squish ?? 0) - (feeling?.squeeze ?? 0);
     const roll = gesture?.roll ?? 0;
-    const lift = hop + altitude + (gesture?.hop ?? 0);
+    const lift = hop + altitude + (gesture?.hop ?? 0) + (feeling?.hop ?? 0);
     pivot.position.x =
       camera.position.x +
       0.146 * margin * Math.sin(turn) +
@@ -312,6 +320,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     shadow.scale.x =
       1 -
       hop -
+      (feeling?.hop ?? 0) -
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
     shadow.visible = !(carrying && !gallery);
     renderer.render(scene, camera);
