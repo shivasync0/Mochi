@@ -1,11 +1,13 @@
 import * as T from "three";
 
 export interface Companion {
+  stop?(): void;
+  play?(name: (typeof import("../pets/loader").clips)[number]): void;
   root: T.Group;
   update(seconds: number): void;
 }
 
-export function mountScene(canvas: HTMLCanvasElement, create: () => Companion) {
+export function mountScene(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -75,14 +77,14 @@ export function mountScene(canvas: HTMLCanvasElement, create: () => Companion) {
     }),
   );
   shadow.position.set(0.24, 0.012, 0);
-  const pet = create();
-  scene.add(shadow, pet.root);
+  let pet: Companion | undefined;
+  scene.add(shadow);
   let timeout = 0,
     frame = 0,
     elapsed = 0,
     last = performance.now();
   function draw(now: number) {
-    if (document.hidden) return;
+    if (document.hidden || !pet) return;
     elapsed += Math.min(0.1, (now - last) / 1000);
     last = now;
     pet.update(elapsed);
@@ -97,19 +99,31 @@ export function mountScene(canvas: HTMLCanvasElement, create: () => Companion) {
     if (!document.hidden) draw(performance.now());
   }
   document.addEventListener("visibilitychange", pause);
-  draw(last);
-  return () => {
-    document.removeEventListener("visibilitychange", pause);
-    window.removeEventListener("resize", resize);
-    clearTimeout(timeout);
-    cancelAnimationFrame(frame);
-    scene.traverse((obj) => {
-      if (obj instanceof T.Mesh) {
-        obj.geometry.dispose();
-        obj.material.dispose();
-      }
-    });
-    texture.dispose();
-    renderer.dispose();
+  return {
+    show(next?: Companion) {
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+      pet = next;
+      renderer.renderLists.dispose();
+      renderer.clear();
+      if (!pet) return;
+      const bounds = new T.Box3().setFromObject(pet.root, true);
+      camera.position.x = (bounds.min.x + bounds.max.x) / 2;
+      shadow.position.x = camera.position.x * 0.54;
+      scene.add(pet.root);
+      elapsed = 0;
+      last = performance.now();
+      draw(last);
+    },
+    dispose() {
+      document.removeEventListener("visibilitychange", pause);
+      window.removeEventListener("resize", resize);
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+      shadow.geometry.dispose();
+      shadow.material.dispose();
+      texture.dispose();
+      renderer.dispose();
+    },
   };
 }

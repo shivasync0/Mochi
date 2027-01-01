@@ -200,3 +200,4 @@ export function createMochi(): Companion {
     },
   };
 }
+export default createMochi;
