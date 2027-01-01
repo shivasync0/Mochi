@@ -1,5 +1,5 @@
-import { minute, pick, session, touch, type Activity } from "./routine";
-import { sound } from "../generated/engine/sounds";
+import { minute, pick, session, touch, type Activity } from "./routine.ts";
+import { sound } from "../generated/engine/sounds.ts";
 import {
   currentMonitor,
   cursorPosition,

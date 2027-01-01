@@ -1,0 +1,192 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { pick, session, minute, touch } from "./src/routine.ts";
+import { travel } from "./generated/engine/gait.ts";
+import { duration, expression } from "./generated/engine/personality.ts";
+import { readModel, release } from "./generated/pets/loader.ts";
+
+test("acceleration and braking reach the exact target even for a short last step", () => {
+  for (const distance of [1, 9, 155, 1100]) {
+    const at = travel(distance, 68);
+    let end = 0;
+    for (let i = 0; i <= 1900; i++) {
+      const value = at(i * 0.017);
+      assert.ok(value >= end && value - end <= 68 * 0.017 + 0.00001);
+      end = value;
+    }
+    assert.equal(at(-1), 0);
+    assert.equal(end, distance);
+    assert.ok(at(0.001) < 0.001);
+  }
+});
+
+test("no consecutive automatic repeats and no tail chase for pets without tails", () => {
+  for (const special of [false, true])
+    for (const tail of [false, true]) {
+      let last = "";
+      for (let i = 0; i < 100; i++) {
+        const next = pick(last, special, tail, () => i / 100);
+        assert.notEqual(next, last);
+        if (!tail) assert.notEqual(next, "dizzy");
+        last = next;
+      }
+    }
+});
+
+test("slow strokes, single clicks and clusters of pokes have different thresholds", () => {
+  const detect = touch();
+  assert.equal(detect.rub(0, 500), false);
+  for (let i = 0; i < 9; i++) assert.equal(detect.rub(700 + i * 40, 16), false);
+  assert.equal(detect.rub(1100, 16), true);
+  assert.deepEqual(
+    [100, 1000, 1280, 1510, 3000].map((t) => detect.poke(t)),
+    [false, false, false, true, false],
+  );
+});
+
+test("work and break use deadlines even if a tick arrives late", () => {
+  assert.deepEqual(session(0, 0), { working: true, text: "Focus 25:00" });
+  assert.equal(session(0, 25 * minute - 1).text, "Focus 0:01");
+  assert.deepEqual(session(0, 25 * minute), {
+    working: false,
+    text: "Break 5:00",
+  });
+  assert.equal(session(0, 27 * minute + 2500).text, "Break 2:58");
+  assert.equal(session(0, 30 * minute), null);
+});
+
+test("Mochi sleeps through two turns, breathes, then blinks awake", async () => {
+  const file = readFileSync("generated/characters/mochi/model.glb");
+  const pet = await readModel(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.length),
+  );
+  const bone = (n) => pet.root.getObjectByName(n);
+  const dt = 1 / 30;
+  let t = 0,
+    angle = 0,
+    prev = 0,
+    low = Infinity,
+    high = 0;
+  pet.play("sleep");
+  for (let i = 0; i < 570; i++) {
+    t += dt;
+    pet.update(t, dt);
+    pet.follow(t, dt, 0, 0, "sleep", 0);
+    const q = bone("Root").quaternion;
+    const a = 2 * Math.atan2(q.y, q.w);
+    angle += Math.atan2(Math.sin(a - prev), Math.cos(a - prev));
+    prev = a;
+    if (t > 14) {
+      const h = bone("Chest").scale.y;
+      low = Math.min(h, low);
+      high = Math.max(h, high);
+      assert.ok(bone("Eyelid_R").scale.y < 0.08);
+    }
+  }
+  assert.ok(Math.abs(angle - 4 * Math.PI) < 0.001);
+  assert.ok(high - low > 0.04);
+  pet.play("idle");
+  const eyes = [];
+  for (let i = 0; i < 105; i++) {
+    pet.update((t += dt), dt);
+    eyes.push(bone("Eyelid_L").scale.y);
+  }
+  assert.ok(
+    eyes[4] < 0.1 && eyes[40] > 0.9 && eyes[46] < 0.15 && eyes[100] > 0.9,
+  );
+  const face = expression(pet.root);
+  const head = bone("Head").quaternion.clone();
+  for (const [name, seconds] of Object.entries(duration)) {
+    for (let time = 0; time < seconds; time += 0.05) {
+      assert.ok(
+        Object.values(face.apply(name, time, 1)).every(Number.isFinite),
+      );
+      face.restore();
+      assert.deepEqual(bone("Head").quaternion.toArray(), head.toArray());
+    }
+  }
+  release(pet);
+});
+
+test("focus stops roaming, yields the window, dozes once and dances at the break", async (t) => {
+  const { mockWindows, mockIPC, clearMocks } =
+    await import("@tauri-apps/api/mocks");
+  const { roam } = await import("./src/roam.ts");
+  const controller = new AbortController();
+  const events = [];
+  const native = [];
+  const canvas = new EventTarget();
+  const stage = {
+    play: (name) => events.push(name),
+    perform: (name) => events.push(name),
+    walk: () => events.push("walk"),
+    faceFront() {},
+    look() {},
+    hasTail: () => true,
+  };
+  let tick,
+    now = 0;
+  t.mock.method(Date, "now", () => now);
+  globalThis.window = Object.assign(new EventTarget(), {
+    setInterval(fn, ms) {
+      if (ms === 500) tick = fn;
+      return 0;
+    },
+    setTimeout() {
+      return 0;
+    },
+  });
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    controller.abort();
+    clearMocks();
+    delete globalThis.window;
+    delete globalThis.cancelAnimationFrame;
+  });
+  mockWindows("main");
+  mockIPC((cmd, args) => {
+    const position = { x: 0, y: 0 },
+      size = { width: 1920, height: 1080 };
+    if (cmd.endsWith("current_monitor"))
+      return { position, size, scaleFactor: 1, workArea: { position, size } };
+    if (cmd.endsWith("outer_size")) return { width: 340, height: 340 };
+    if (cmd.endsWith("outer_position")) return position;
+    if (
+      cmd.endsWith("set_ignore_cursor_events") ||
+      cmd.endsWith("set_always_on_top")
+    )
+      native.push([cmd.split("|")[1], args.value]);
+  });
+  let timer;
+  await roam(canvas, stage, 68, controller.signal, (value) => (timer = value));
+  const key = (k) =>
+    window.dispatchEvent(Object.assign(new Event("keydown"), { key: k }));
+  key("f");
+  key("w");
+  key("p");
+  key("z");
+  assert.deepEqual(events, ["sit"]);
+  assert.deepEqual(native, [
+    ["set_ignore_cursor_events", true],
+    ["set_always_on_top", false],
+  ]);
+  now = 22 * minute;
+  tick();
+  tick();
+  assert.deepEqual(events, ["sit", "doze"]);
+  now = 25 * minute;
+  tick();
+  tick();
+  assert.equal(timer.text, "Break 5:00");
+  assert.deepEqual(events, ["sit", "doze", "dance"]);
+  assert.deepEqual(native.slice(2), [
+    ["set_ignore_cursor_events", false],
+    ["set_always_on_top", true],
+  ]);
+  now = 30 * minute;
+  tick();
+  assert.equal(timer, null);
+  key("w");
+  assert.equal(events.at(-1), "walk");
+});
