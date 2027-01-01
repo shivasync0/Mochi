@@ -4,13 +4,13 @@ export default function ziggy() {
   const sand = 0xf2a04c,
     cream = 0xffedc9,
     brown = 0x502429;
-  head.position.y = 1.774;
+  head.position.y = 1.71;
   const ears: T.Group[] = [];
   const tail = group(body, 0.56, 0.41, -0.395);
   const plume = oval(tail, sand, [0.567, 0.23, 0], [0.804, 0.353, 0.359], 64);
   plume.rotation.z = 0.47;
   coat(plume, (x) => new T.Color(x > 0.407 ? cream : sand), 8000, 0.059);
-  fluff(oval(body, sand, [0, 0.757, 0], [0.672, 0.826, 0.567]), sand);
+  fluff(oval(body, sand, [0, 0.783, 0], [0.672, 0.772, 0.567]), sand);
   fluff(oval(body, cream, [0, 0.72, 0.24], [0.532, 0.665, 0.394]), cream);
   const face = oval(head, sand, [0, 0, 0], [1.028, 0.799, 0.784], 96);
   coat(
@@ -58,7 +58,7 @@ export default function ziggy() {
     [0, -0.17, 0.924],
     [0.115, 0.076, 0.069],
   ).material.roughness = 0.27;
-  oval(body, 0xc43d51, [0, 1, 0.09], [0.738, 0.183, 0.603]);
+  oval(body, 0xc43d51, [0, 1, 0.09], [0.738, 0.203, 0.603]);
   gem(body, 0, 0.938, 0.706, 0xffce42);
   return idle(3.05, (t, w) => {
     ears.forEach(

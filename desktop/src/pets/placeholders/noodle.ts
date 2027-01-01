@@ -8,7 +8,7 @@ export default function noodle() {
   const gills: ReturnType<typeof group>[] = [];
   oval(head, pink, [0, 0, 0], [1.21, 0.94, 0.86], 64).material.roughness = 0.48;
   oval(body, pink, [0, 0.762, 0], [0.777, 0.79, 0.65]);
-  oval(body, cream, [0, 0.692, 0.228], [0.65, 0.672, 0.457]);
+  oval(body, cream, [0, 0.659, 0.33], [0.542, 0.568, 0.402], 64);
   smile(head, 0.828, -0.25);
   for (const s of sides) {
     eye(s * 0.512, -0.02, 0.769, 0.212, 0x773966);
@@ -65,9 +65,9 @@ export default function noodle() {
     body,
     0xfe8199,
     0.019,
-    [-0.11, 0.73, 0.69],
-    [0, 0.67, 0.696],
-    [0.11, 0.73, 0.69],
+    [-0.11, 0.73, 0.739],
+    [0, 0.67, 0.751],
+    [0.11, 0.73, 0.739],
   );
   return idle(2.16, (t, w) => {
     gills.forEach(

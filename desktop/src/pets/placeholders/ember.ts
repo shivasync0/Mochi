@@ -13,8 +13,8 @@ export default function ember() {
     oval(
       body,
       0xffbd69,
-      [0, 0.408 + 0.194 * i, 0.409],
-      [0.426 + 0.028 * Math.sin(i), 0.194, 0.202],
+      [0, 0.408 + 0.194 * i, 0.488],
+      [0.426 + 0.028 * Math.sin(i), 0.154, 0.237],
     );
   for (const s of sides) {
     const horn = group(head, s * 0.621, 0.579, -0.116);
