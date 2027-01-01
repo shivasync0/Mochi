@@ -69,7 +69,7 @@ for (const clip of animations) {
   }
   const seam = Math.max(...capture().map((n, i) => Math.abs(n - first[i])));
   console.log(clip.name, "contact", error.toFixed(6), "seam", seam.toFixed(5));
-  if (!["sit", "sleep"].includes(clip.name)) assert.ok(seam < 0.001);
+  if (!["sit", "sleep", "wake"].includes(clip.name)) assert.ok(seam < 0.001);
   assert.ok(error < 0.002);
   mixer.stopAllAction();
 }

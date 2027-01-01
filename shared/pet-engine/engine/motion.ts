@@ -31,17 +31,23 @@ export function follow(root: T.Object3D) {
   const tail = Array.from({ length: 7 }, (_, i) =>
     root.getObjectByName("Tail_0" + (i + 1)),
   );
-  const nodes = [head, ...eyes, ...ears, ...tail].filter(
+  const chest = root.getObjectByName("Chest");
+  const paw = root.getObjectByName("Foot_L");
+  const nodes = [head, chest, paw, ...eyes, ...ears, ...tail].filter(
     (n): n is T.Object3D => !!n,
   );
   const base = nodes.map((n) => ({
     q: n.quaternion.clone(),
     p: n.position.clone(),
+    s: n.scale.clone(),
   }));
   const gazeX = new Spring(115, 21),
     gazeY = new Spring(115, 21);
   const ear = new Spring(190, 11),
     plume = tail.map(() => new Spring(90, 12));
+  let dream = 0,
+    kick = false,
+    asleep = 0;
   let next = 1.3,
     glance = 0,
     until = 0;
@@ -50,6 +56,7 @@ export function follow(root: T.Object3D) {
       nodes.forEach((n, i) => {
         n.quaternion.copy(base[i].q);
         n.position.copy(base[i].p);
+        n.scale.copy(base[i].s);
       });
     },
     apply(
@@ -59,11 +66,32 @@ export function follow(root: T.Object3D) {
       y: number,
       action: Action,
       force: number,
+      settled = false,
     ) {
       nodes.forEach((n, i) => {
         base[i].q.copy(n.quaternion);
         base[i].p.copy(n.position);
+        base[i].s.copy(n.scale);
       });
+      if (settled) {
+        if (!asleep) {
+          dream = t + 5 + 6 * Math.random();
+          asleep = t;
+        }
+        const breath = Math.sin((t - asleep) * 1.48);
+        if (chest) chest.scale.y *= 1 + 0.037 * breath;
+        if (head) head.position.y += 0.024 * breath;
+        const phase = t - dream;
+        if (phase >= 0) {
+          const pulse = Math.sin(phase * 19) * Math.exp(-phase * 5);
+          if (kick) paw?.rotateX(0.54 * pulse);
+          else ears[1]?.rotateZ(0.43 * pulse);
+          if (phase > 1) {
+            kick = !kick;
+            dream = t + 7 + Math.random() * 13;
+          }
+        }
+      } else asleep = 0;
       if (t > next) {
         glance = (Math.random() - 0.5) * 0.82;
         until = t + 0.45 + Math.random() * 0.65;

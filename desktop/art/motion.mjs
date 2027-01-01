@@ -1,3 +1,4 @@
+import { bedtime } from "./rest.mjs";
 import { walk as stridePose } from "./walk.mjs";
 import * as T from "three";
 import { sides, tailNames } from "./skin.mjs";
@@ -44,7 +45,8 @@ export const duration = {
   idle: 6,
   walk: 1.2,
   sit: 2,
-  sleep: 3.5,
+  sleep: 13.4,
+  wake: 3.2,
   jump: 1.4,
   picked_up: 2.4,
   happy: 2,
@@ -56,8 +58,8 @@ function pose(b, name, t) {
   if (name === "walk") return stridePose(b, u);
   const lift = name === "picked_up",
     jump = name === "jump";
-  const sit = name === "sit" || name === "sleep" ? smooth(0.05, 1.16, t) : 0;
-  const sleep = name === "sleep" ? smooth(1.1, 2.7, t) : 0;
+  const sit = name === "sit" ? smooth(0.05, 1.16, t) : 0;
+
   const happy = name === "happy" ? Math.sin(Math.PI * u) ** 2 : 0;
   const sad = name === "sad" ? Math.sin(Math.PI * u) ** 2 : 0;
   const breath = Math.sin(wave * (name === "idle" ? 2 : 1));
@@ -76,46 +78,30 @@ function pose(b, name, t) {
   b.Root.position.y = lift ? 0.46 + 0.04 * breath : 0.48 * height;
   b.Hips.position.set(
     0.051 * sway,
-    0.913 - 0.26 * sit - 0.07 * sleep - 0.18 * coil + 0.022 * stretch,
+    0.913 - 0.26 * sit - 0.18 * coil + 0.022 * stretch,
     -0.085 * sit,
   );
   b.Hips.rotation.set(0, 0, 0.035 * sway);
-  b.Spine.rotation.set(
-    0.08 * sit + 0.075 * sleep + 0.15 * coil,
-    0,
-    -0.023 * sway,
-  );
-  b.Chest.rotation.set(
-    -0.06 * sit + 0.055 * sleep,
-    0,
-    0.056 * happy * Math.sin(3 * wave),
-  );
+  b.Spine.rotation.set(0.08 * sit + 0.15 * coil, 0, -0.023 * sway);
+  b.Chest.rotation.set(-0.06 * sit, 0, 0.056 * happy * Math.sin(3 * wave));
   b.Chest.scale.set(
     1 + 0.014 * breath + 0.08 * coil,
-    1 + 0.031 * breath - 0.13 * coil + 0.082 * stretch - 0.15 * sleep,
+    1 + 0.031 * breath - 0.13 * coil + 0.082 * stretch,
     1 + 0.02 * breath,
   );
-  b.Neck.rotation.x = 0.04 * sleep + 0.12 * sad;
+  b.Neck.rotation.x = 0.12 * sad;
   b.Head.rotation.set(
-    -0.04 +
-      0.025 * breath +
-      0.12 * coil +
-      0.085 * sleep +
-      0.21 * sad -
-      0.11 * happy,
+    -0.04 + 0.025 * breath + 0.12 * coil + 0.21 * sad - 0.11 * happy,
     0.29 * glance + 0.045 * sway,
-    0.07 * Math.sin(wave) + 0.21 * sleep + 0.17 * sad,
+    0.07 * Math.sin(wave) + 0.17 * sad,
   );
-  b.Jaw.rotation.x =
-    0.025 +
-    0.14 * happy +
-    0.14 * (name === "sleep" ? pulse(1, 1.65, 2.31, t) : 0);
+  b.Jaw.rotation.x = 0.025 + 0.14 * happy;
   for (const [s, d] of sides) {
     const blink =
       name === "idle"
         ? Math.max(pulse(1.5, 1.61, 1.75, t), pulse(4.48, 4.58, 4.71, t))
         : 0;
-    const lids = Math.max(blink, sleep, 0.41 * sad, 0.3 * coil);
+    const lids = Math.max(blink, 0.41 * sad, 0.3 * coil);
     b["Eyelid_" + s].scale.y = 1 - 0.955 * lids;
     b["Eye_" + s].position.x = 0.036 * glance;
     b["Eye_" + s].position.y = -0.048 * sad;
@@ -126,8 +112,7 @@ function pose(b, name, t) {
     b["Ear_" + s].rotation.z =
       d *
       (-0.23 * twitch -
-        0.4 * sad -
-        0.19 * sleep +
+        0.4 * sad +
         0.12 * happy +
         0.058 * Math.sin(wave * 2 - 0.6));
     const upper = b["UpperArm_" + s],
@@ -136,13 +121,10 @@ function pose(b, name, t) {
     upper.rotation.set(
       0.1 * breath + 0.52 * height + 0.19 * lift * Math.sin(wave * 2 + d * 0.4),
       0,
-      d * (1.65 * happy + 0.55 * height + 0.22 * lift - 0.16 * sleep),
+      d * (1.65 * happy + 0.55 * height + 0.22 * lift),
     );
     elbow.rotation.x =
-      -0.26 * sit -
-      0.38 * sleep -
-      0.32 * coil +
-      0.23 * lift * Math.sin(2 * wave - 0.64);
+      -0.26 * sit - 0.32 * coil + 0.23 * lift * Math.sin(2 * wave - 0.64);
     hand.rotation.z =
       d *
       (0.31 * happy * Math.sin(5 * wave) +
@@ -174,8 +156,7 @@ function pose(b, name, t) {
       0.023 * Math.sin(delay),
       0.058 * Math.sin(delay + 0.7),
       0.036 * Math.sin(delay) +
-        0.024 * sit -
-        0.03 * sleep +
+        0.024 * sit +
         (lift ? (i === 0 ? -0.48 : -0.31) + 0.06 * Math.sin(delay * 2) : 0) +
         0.08 * height,
     );
@@ -201,7 +182,9 @@ export function animate(bones) {
         b.quaternion.copy(q);
         b.scale.copy(s);
       }
-      pose(bones, name, time);
+      if (name === "sleep" || name === "wake")
+        bedtime(bones, time, name === "wake", rest);
+      else pose(bones, name, time);
       for (const [b] of rest)
         for (const k of ["position", "quaternion", "scale"]) {
           const path = b.name + "." + k;

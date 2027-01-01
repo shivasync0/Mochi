@@ -75,15 +75,22 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   const actions = new Map(animations.map((a) => [a.name, mixer.clipAction(a)]));
 
   let current: T.AnimationAction | undefined;
+  const bed = actions.get("sleep"),
+    wake = actions.get("wake");
+  let waking = false;
   function play(name: (typeof clips)[number]) {
-    const action = actions.get(name);
+    const wakingUp =
+      name === "idle" && bed && current === bed && bed.paused && wake;
+    const action = wakingUp || actions.get(name);
+    waking = !!wakingUp;
     if (!action) return;
 
     if (action === current) {
       action.reset().play();
       return;
     }
-    const hold = ["sleep", "sit", "jump", "happy", "sad"].includes(name);
+    const hold =
+      waking || ["sleep", "sit", "jump", "happy", "sad"].includes(name);
     action.clampWhenFinished = hold;
     action.setLoop(hold ? T.LoopOnce : T.LoopRepeat, hold ? 1 : Infinity);
     current?.fadeOut(0.25);
@@ -94,12 +101,28 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   return {
     root,
     play,
-    update(t) {
+    update(t, wallDelta) {
       tracking.restore();
-      mixer.update(Math.max(0, t - last));
+      const delta = Math.max(0, t - last);
+      const real = wallDelta ?? delta;
+      if (current === actions.get("walk"))
+        current?.setEffectiveTimeScale(real ? delta / real : 0);
+      mixer.update(real);
+      if (waking && wake && wake.time >= wake.getClip().duration - 0.25)
+        play("idle");
       last = t;
     },
-    follow: tracking.apply,
+    follow(t, dt, x, y, action, force) {
+      tracking.apply(
+        t,
+        dt,
+        waking ? 0 : x,
+        waking ? 0 : y,
+        action,
+        force,
+        !!bed && current === bed && bed.paused,
+      );
+    },
     stride: Number(scene.children[0]?.userData.stride) || 0.6,
     cycle: actions.get("walk")?.getClip().duration || 1.2,
     stop() {

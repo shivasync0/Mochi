@@ -17,6 +17,9 @@ export function skin() {
   const part = (name) => root.getObjectByName(name);
   part("Head").rotation.set(0, 0, 0);
   part("Body").position.y += 0.28;
+  // A small dark opening and tongue stretch with the jaw for the yawn.
+  oval(root, 0x421822, [0, 1.991, 1.001], [0.103, 0.028, 0.013]).name = "Jaw";
+  oval(root, 0xeb827c, [0, 1.977, 1.013], [0.064, 0.011, 0.007]).name = "Jaw";
   const rig = new T.Group();
   rig.name = "Mochi";
   const bones = {},

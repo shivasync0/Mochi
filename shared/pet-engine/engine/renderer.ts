@@ -15,7 +15,7 @@ export interface Companion {
   ) => void;
   play?(name: (typeof import("../pets/loader").clips)[number]): void;
   root: T.Group;
-  update(seconds: number): void;
+  update(seconds: number, wallDelta?: number): void;
 }
 
 export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
@@ -165,7 +165,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const delta = dt * tempo;
     clock += delta;
     step += delta;
-    pet.update(clock);
+    pet.update(clock, dt);
     const lean = swingSpring.tick(0, dt);
     const squash = landing.tick(0, dt);
     const tracking = action === "walk" || action === "sleep" ? 0 : 1;
