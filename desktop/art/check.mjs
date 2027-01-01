@@ -13,12 +13,23 @@ assert.deepEqual(
   animations.map((a) => a.name),
   Object.keys(duration),
 );
+const shapes = new Set();
 const bones = [];
 let vertices = 0,
   triangles = 0;
 scene.traverse((o) => {
   if (o.isBone) bones.push(o);
   if (!o.isSkinnedMesh) return;
+  for (const [name, index] of Object.entries(o.morphTargetDictionary ?? {})) {
+    const offsets = o.geometry.morphAttributes.position[index];
+    assert.equal(offsets.count, o.geometry.attributes.position.count);
+    assert.ok(offsets.array.every(Number.isFinite));
+    assert.ok(
+      offsets.array.some((v) => Math.abs(v) > 1e-5),
+      name,
+    );
+    shapes.add(name);
+  }
   const { skinWeight: w, skinIndex: j } = o.geometry.attributes;
   vertices += w.count;
   triangles += o.geometry.index.count / 3;
@@ -34,8 +45,24 @@ scene.traverse((o) => {
     );
   }
 });
+assert.deepEqual(
+  shapes,
+  new Set([
+    "blink_left",
+    "blink_right",
+    "eyes_wide",
+    "eyes_happy",
+    "brows_up",
+    "brows_sad",
+    "mouth_smile",
+    "mouth_frown",
+    "mouth_open",
+    "pout",
+    "cheeks_puff",
+  ]),
+);
 assert.equal(bones.length, 32);
-console.log({ vertices, triangles, bones: bones.length });
+console.log({ vertices, triangles, bones: bones.length, shapes: shapes.size });
 for (const clip of animations) {
   const mixer = new T.AnimationMixer(scene);
   mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play().clampWhenFinished = true;

@@ -1,3 +1,4 @@
+import { feature, sculpt, lipVertex } from "./face.mjs";
 import * as T from "three";
 import { createMochi } from "../generated/pets/placeholders/mochi.ts";
 import { oval } from "../generated/pets/placeholders/shapes.ts";
@@ -123,15 +124,18 @@ export function skin() {
     const mat = mesh.material;
     let g = mesh.geometry;
     const hair = mat.side === T.DoubleSide;
-    const key = hair
+    const part = feature(mesh, parent.name);
+    const finish = hair
       ? "coat"
       : mat.emissive.getHex()
         ? "light"
         : mat.roughness < 0.4
           ? "gloss"
           : "soft";
+    const key = part ? "face_" + finish : finish;
     if (!buckets.has(key))
       buckets.set(key, {
+        parts: [],
         pos: [],
         normal: [],
         color: [],
@@ -154,6 +158,7 @@ export function skin() {
       n.fromBufferAttribute(normal, i).applyNormalMatrix(nmat);
       if (color) c.fromBufferAttribute(color, i);
       else c.copy(mat.color);
+      if (part) out.parts.push(part === "lip" ? lipVertex(mesh, i) : part);
       out.pos.push(p.x, p.y, p.z);
       out.normal.push(n.x, n.y, n.z);
       out.color.push(c.r, c.g, c.b);
@@ -174,6 +179,7 @@ export function skin() {
     ])
       geo.setAttribute(attr, new T.Float32BufferAttribute(values, 3));
     geo.normalizeNormals();
+    if (data.parts.length) sculpt(geo, data.parts);
     // Orient the tiny coat triangles consistently for standard glTF viewers.
     if (key === "coat") {
       const point = (i) => new V().fromArray(data.pos, 3 * i);
@@ -196,9 +202,9 @@ export function skin() {
     );
     const material = new T.MeshStandardMaterial({
       vertexColors: true,
-      roughness: key === "gloss" ? 0.21 : 0.88,
+      roughness: key.endsWith("gloss") ? 0.21 : 0.88,
       side: T.FrontSide,
-      emissive: key === "light" ? 0xfff7ed : 0,
+      emissive: key.endsWith("light") ? 0xfff7ed : 0,
     });
     material.name = key;
     const mesh = new T.SkinnedMesh(geo, material);

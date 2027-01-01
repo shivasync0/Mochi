@@ -51,7 +51,7 @@ function stripedTail(root: T.Group, compact: boolean) {
   addTailFur(tail, geo, curve);
   return tail;
 }
-function mask(x: number, y: number, z: number) {
+function mask(x: number, y: number, z: number, paintedBrow = true) {
   const a = Math.abs(x);
   const c = new T.Color(rust).lerp(
     new T.Color(0xff8226),
@@ -64,7 +64,7 @@ function mask(x: number, y: number, z: number) {
     1;
   const stripe = a > 0.68 + 0.24 * y && a < 0.84 + 0.11 * y && y < 0.21;
   const muzzle = (x / 0.39) ** 2 + ((y + 0.4) / 0.34) ** 2 < 1;
-  if (brow || stripe || muzzle || cheek) c.setHex(cream);
+  if ((paintedBrow && brow) || stripe || muzzle || cheek) c.setHex(cream);
   if (
     ((a - 0.415 + 0.36 * (y + 0.14)) / 0.265) ** 2 + ((y + 0.15) / 0.334) ** 2 <
       1 ||
@@ -112,7 +112,7 @@ export function createMochi(compact = false): Companion {
     [1.18, 0.966, 0.872],
     compact ? 96 : 160,
   );
-  coat(face, mask, 23500, 0.048);
+  coat(face, (x, y, z) => mask(x, y, z, !compact), 23500, 0.048);
   const eyes: T.Group[] = [],
     ears: T.Group[] = [];
   for (const s of [-1, 1]) {
@@ -178,7 +178,22 @@ export function createMochi(compact = false): Companion {
       const glint = oval(eye, 0xffffff, [x, y, 0.164], [r, r, 0.02], 16);
       glint.material.emissive.setHex(0xfff7ed);
     }
-    oval(head, cream, [s * 0.123, -0.35, 0.822], [0.224, 0.172, 0.151]);
+    if (compact) {
+      const brow = oval(
+        head,
+        cream,
+        [s * 0.53, 0.298, 0.746],
+        [0.22, 0.104, 0.068],
+      );
+      brow.rotation.set(-0.31, s * 0.39, -s * 0.21);
+      brow.userData.feature = "brow";
+    }
+    oval(
+      head,
+      cream,
+      [s * 0.123, -0.35, 0.822],
+      [0.224, 0.172, 0.151],
+    ).userData.feature = "cheek";
     cord(
       head,
       0x37161a,
