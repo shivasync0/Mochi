@@ -246,3 +246,15 @@ strong {
     padding: 10px;
   }
 }
+.close.audio {
+  right: 54px;
+}
+.audio[aria-pressed="true"] {
+  color: #086960;
+  background: #def3e9;
+}
+@media (max-width: 770px) {
+  .panel header {
+    padding-top: 20px;
+  }
+}

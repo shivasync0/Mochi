@@ -2,7 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { PawPrint, X, Check, Rotate3d, Heart, Sparkle } from "lucide-react";
+import { setSound, sound } from "../generated/engine/sounds";
+import {
+  Volume2,
+  VolumeX,
+  PawPrint,
+  X,
+  Check,
+  Rotate3d,
+  Heart,
+  Sparkle,
+} from "lucide-react";
 import { mountScene } from "../generated/engine/renderer";
 import { selection } from "../generated/pets/loader";
 import { pets, load } from "./registry";
@@ -11,10 +21,13 @@ import "@fontsource-variable/nunito";
 import "./App.css";
 
 const key = "mochi.pet.v1";
-const portraits = import.meta.glob<string>("../generated/characters/*/portrait.webp", {
-  eager: true,
-  import: "default",
-});
+const portraits = import.meta.glob<string>(
+  "../generated/characters/*/portrait.webp",
+  {
+    eager: true,
+    import: "default",
+  },
+);
 const portrait = (id: string) =>
   portraits["../generated/characters/" + id + "/portrait.webp"] ||
   portraits["../generated/characters/mochi/portrait.webp"];
@@ -34,6 +47,11 @@ const tints = [
   "#ebddff",
 ];
 export default function App() {
+  const [audio, setAudio] = useState(false);
+  function toggleAudio() {
+    setSound(!audio);
+    setAudio(!audio);
+  }
   const [saved, setSaved] = useState(initial);
   const [index, setIndex] = useState(Math.max(0, saved));
   const [open, setOpen] = useState(saved < 0);
@@ -97,6 +115,7 @@ export default function App() {
     } catch {
       setWarning(true);
     }
+    sound("finish");
     setSaved(i);
     setIndex(i);
     setOpen(false);
@@ -104,6 +123,7 @@ export default function App() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+      if (e.key.toLowerCase() === "s") toggleAudio();
       if (e.key === "Escape") close();
       if (e.key.toLowerCase() === "c") setOpen(true);
       let i = -1;
@@ -153,8 +173,13 @@ export default function App() {
             }
           }}
           onPointerUp={(e) => {
-            if (Math.abs(e.clientX - drag.current.start) < 5)
+            if (
+              e.button === 0 &&
+              Math.abs(e.clientX - drag.current.start) < 5
+            ) {
               stage.current?.react();
+              sound("pet");
+            }
           }}
         />
         {failed && (
@@ -169,6 +194,15 @@ export default function App() {
       </section>
       {open && (
         <section className="panel">
+          <button
+            className="close audio"
+            aria-label="Pet sounds"
+            title="Pet sounds (S)"
+            aria-pressed={audio}
+            onClick={toggleAudio}
+          >
+            {audio ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
           <button className="close" aria-label="Close" onClick={close}>
             <X size={20} />
           </button>
@@ -181,7 +215,10 @@ export default function App() {
               <button
                 key={p.id}
                 aria-pressed={i === index}
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  setIndex(i);
+                  sound("select");
+                }}
               >
                 <img src={portrait(p.id)} alt="" />
                 {p.name}

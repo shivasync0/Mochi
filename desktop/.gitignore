@@ -25,3 +25,5 @@ dist-ssr
 
 /generated/
 /public/characters/
+
+/public/sounds/

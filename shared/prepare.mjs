@@ -16,6 +16,7 @@ if (!web && resolve(source, "../desktop") !== process.cwd())
   throw Error("Run from desktop or website");
 rmSync("generated", { recursive: true, force: true });
 cpSync(join(source, "pet-engine"), "generated", { recursive: true });
+cpSync(join(source, "sounds"), "public/sounds", { recursive: true });
 const dir = web ? "public/characters" : "generated/characters";
 if (web) rmSync(dir, { recursive: true, force: true });
 const profiles = [];
