@@ -1,6 +1,8 @@
 "use client";
 import { sound } from "../generated/engine/sounds";
-import { useState } from "react";
+import { favorite } from "./favorite";
+import Link from "next/link";
+import { useState, useEffect } from "react";
 import { ArrowDown, ArrowUp, Heart, Check, Sparkle } from "lucide-react";
 import profiles from "../generated/profiles.json";
 import { brand } from "./brand";
@@ -8,6 +10,11 @@ import { Preview } from "./Preview";
 import Meadow from "./Meadow";
 export default function Home() {
   const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const current = favorite();
+    const i = profiles.findIndex((p) => p.id === current);
+    if (i >= 0) setIndex(i);
+  }, []);
   const pet = profiles[index];
 
   return (
@@ -39,9 +46,9 @@ export default function Home() {
                 </svg>
                 Coming soon
               </button>
-              <a className="inline-flex gap-2 items-center" href="#pets">
+              <Link className="inline-flex gap-2 items-center" href="/pets">
                 Meet the pets <ArrowDown size={18} />
-              </a>
+              </Link>
             </div>
           </div>
           <div className="character">

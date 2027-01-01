@@ -474,3 +474,27 @@ h2 {
     font-size: 24px;
   }
 }
+@media (max-width: 870px) {
+  .shortNav {
+    display: flex;
+    gap: 14px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .shortNav {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .logo {
+    font-size: 22px;
+    gap: 4px;
+  }
+  .logo svg {
+    width: 24px;
+  }
+  .theme {
+    width: 33px;
+    height: 33px;
+  }
+}
