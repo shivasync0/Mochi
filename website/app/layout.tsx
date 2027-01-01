@@ -1,3 +1,4 @@
+import { Site } from "./Site";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./style.css";
@@ -10,7 +11,9 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Site>{children}</Site>
+      </body>
     </html>
   );
 }

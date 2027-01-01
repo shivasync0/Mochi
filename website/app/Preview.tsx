@@ -1,4 +1,5 @@
 "use client";
+import { sound } from "../generated/engine/sounds";
 import { useEffect, useRef, useState } from "react";
 import type { Character } from "../generated/pets/catalog";
 type Stage = ReturnType<typeof import("./stage").start>;
@@ -52,6 +53,7 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
   useEffect(() => () => clearTimeout(timer.current), []);
   function play() {
     stage?.react();
+    sound("pet");
     setReaction(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setReaction(false), 1400);

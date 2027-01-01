@@ -1,48 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
-import {
-  PawPrint,
-  Moon,
-  Sun,
-  ArrowDown,
-  ArrowUp,
-  Heart,
-  Check,
-  Sparkle,
-} from "lucide-react";
+import { sound } from "../generated/engine/sounds";
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Heart, Check, Sparkle } from "lucide-react";
 import profiles from "../generated/profiles.json";
 import { brand } from "./brand";
 import { Preview } from "./Preview";
 import Meadow from "./Meadow";
 export default function Home() {
-  const [dark, setDark] = useState(false);
   const [index, setIndex] = useState(0);
   const pet = profiles[index];
-  useEffect(() => {
-    setDark(matchMedia("(prefers-color-scheme:dark)").matches);
-  }, []);
+
   return (
-    <main id="home" className={dark ? "night" : ""}>
+    <>
       <section className="hero">
         <Meadow />
-        <header className="wrap flex items-center justify-between">
-          <a href="#home" className="logo inline-flex items-center gap-2">
-            <PawPrint size={36} fill="currentColor" />
-            {brand}
-          </a>
-          <nav className="flex items-center gap-10">
-            <a href="#home">Home</a>
-            <a href="#pets">Meet the pets</a>
-            <a href="#start">How it works</a>
-          </nav>
-          <button
-            className="theme grid place-items-center"
-            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-            onClick={() => setDark(!dark)}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
-        </header>
+
         <div className="wrap scene">
           <div className="copy">
             <h1>
@@ -90,14 +62,13 @@ export default function Home() {
               aria-pressed={i === index}
               onClick={() => {
                 setIndex(i);
-                document
-                  .getElementById("home")
-                  ?.scrollIntoView({
-                    behavior: matchMedia("(prefers-reduced-motion:reduce)")
-                      .matches
-                      ? "instant"
-                      : "smooth",
-                  });
+                sound("select");
+                document.getElementById("home")?.scrollIntoView({
+                  behavior: matchMedia("(prefers-reduced-motion:reduce)")
+                    .matches
+                    ? "instant"
+                    : "smooth",
+                });
               }}
             >
               <img src={p.portrait} loading="lazy" alt="" />
@@ -122,6 +93,6 @@ export default function Home() {
           Back to the top <ArrowUp size={17} />
         </a>
       </section>
-    </main>
+    </>
   );
 }
