@@ -1,3 +1,4 @@
+import { reactions, tapMotion, type Take } from "./reactions.ts";
 import { disposition } from "./disposition.ts";
 import { faceRig, moodFor, moods, type Mood } from "./face.ts";
 import { stroll, turnPrep, impact } from "./gait.ts";
@@ -118,13 +119,24 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   let demo: { mood: Mood; until: number } | undefined;
   let nextMood = 0;
   let layer: ReturnType<typeof expression> | undefined;
-  let moment: { name: Moment; since: number; side: number } | undefined;
+  let takes = reactions(),
+    tap: Take = 1;
+  let pending: { at: number; respond: () => void } | undefined;
+  let moment:
+    | { name: Moment; since: number; side: number; take: Take; rate: number }
+    | undefined;
+  function schedule(respond: () => void) {
+    if (!pet) return;
+    const lag = Math.max(0, Math.min(0.1, (performance.now() - last) / 1000));
+    pending = { at: elapsed + lag + takes.latency(), respond };
+  }
   let walking: {
     direction: number;
     since: number;
     progress?: ReturnType<typeof stroll>;
     speed: number;
     pause?: "sniff" | "survey";
+    take?: Take;
     distance: number;
     done: () => void;
     previous: number;
@@ -140,6 +152,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     landing = new Spring(195, 18);
   function play(name: Action) {
     if (!pet) return;
+    pending = undefined;
     if (name !== "walk") walking = null;
     moment = undefined;
     demo = undefined;
@@ -153,19 +166,29 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       altitude = 0;
     }
   }
-  function perform(name: Moment, side = 1) {
-    play(
-      name === "dizzy"
-        ? "walk"
-        : name === "pout"
-          ? "sad"
-          : name === "doze"
-            ? "sit"
-            : "idle",
-    );
-    nature.event(name);
-    moment = { name, since: elapsed, side };
-    jump = -1;
+  function perform(name: Moment, side = 1, onStart?: () => void) {
+    schedule(() => {
+      play(
+        name === "dizzy"
+          ? "walk"
+          : name === "pout"
+            ? "sad"
+            : name === "doze"
+              ? "sit"
+              : "idle",
+      );
+      nature.event(name);
+      const take = takes.take(name);
+      moment = {
+        name,
+        since: elapsed,
+        side,
+        take,
+        rate: [0.935, 1, 1.086][take],
+      };
+      jump = -1;
+      onStart?.();
+    });
   }
   function land(speed = 780) {
     play("idle");
@@ -190,7 +213,13 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       altitude += vy * dt;
       if (altitude <= 0) land(vy * 185);
     }
-    if (moment && elapsed - moment.since >= duration[moment.name]) {
+    if (pending && elapsed >= pending.at) {
+      const next = pending;
+      pending = undefined;
+      next.respond();
+    }
+    const momentTime = moment ? (elapsed - moment.since) * moment.rate : 0;
+    if (moment && momentTime >= duration[moment.name]) {
       if (moment.name === "doze") play("sit");
       else play("idle");
     }
@@ -252,8 +281,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       }
       const distance = trip.progress?.at(time - 0.25) ?? 0;
       restTime = time - 0.25 - (trip.progress?.pauseAt ?? Infinity);
-      if (trip.pause && restTime >= 0 && restTime < duration[trip.pause])
+      if (trip.pause && restTime >= 0 && restTime < duration[trip.pause]) {
         resting = trip.pause;
+        trip.take ??= takes.take(resting);
+      }
       const dx = distance - trip.previous;
       trip.previous = distance;
       delta = (dx * (pet.cycle ?? 1.2)) / stride;
@@ -296,14 +327,18 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         yawning,
       );
     const gesture = moment
-      ? layer?.apply(moment.name, time, moment.side)
+      ? layer?.apply(moment.name, momentTime, moment.side, false, moment.take)
       : resting
-        ? layer?.apply(resting, restTime, trip!.direction, true)
+        ? layer?.apply(resting, restTime, trip!.direction, true, trip!.take)
         : undefined;
     if (demo && elapsed >= demo.until) demo = undefined;
     const mood =
       (yawning ? "Sleepy" : demo?.mood) ??
-      moodFor(action, resting ? restTime : time, moment?.name ?? resting);
+      moodFor(
+        action,
+        moment ? momentTime : resting ? restTime : time,
+        moment?.name ?? resting,
+      );
     const feeling = face?.apply(
       mood,
       dt,
@@ -314,15 +349,16 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       bounce,
     );
 
-    const phase = Math.min(1, (elapsed - jump) / 0.82);
-    const pulse = Math.sin(phase * Math.PI) ** 2;
-    const swing = Math.sin(phase * Math.PI * 4) * pulse;
-    // Compose the reaction with the turntable and pointer tracking.
-    const spin = move === 2 ? Math.PI * 2 * phase * phase * (3 - 2 * phase) : 0;
-    const bow = move === 3 ? 0.38 * pulse : 0;
-    const hop = move === 1 ? 0.13 * Math.sin(phase * 2 * Math.PI) ** 2 : 0;
+    const {
+      phase,
+      spin,
+      bow,
+      hop,
+      roll: tapRoll,
+      squash: coil,
+    } = tapMotion(move, elapsed - jump, tap);
     const compression =
-      squash - (gesture?.squish ?? 0) - (feeling?.squeeze ?? 0);
+      squash - coil - (gesture?.squish ?? 0) - (feeling?.squeeze ?? 0);
     const roll = gesture?.roll ?? 0;
     const lift = hop + altitude + (gesture?.hop ?? 0) + (feeling?.hop ?? 0);
     pivot.position.x =
@@ -338,8 +374,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     tilt += 0.16 * ((pet.follow || walking ? 0 : lookY * 0.025) - tilt);
     pivot.rotation.y = turn + spin + (gesture?.yaw ?? 0);
     pivot.rotation.x = tilt + bow;
-    pivot.rotation.z =
-      (move === 0 ? 0.145 : 0.05) * swing + lean + roll + (gesture?.lean ?? 0);
+    pivot.rotation.z = tapRoll + lean + roll + (gesture?.lean ?? 0);
     shadow.position.x = camera.position.x * 0.54 + (gesture?.shift ?? 0);
     shadow.scale.x =
       1 -
@@ -356,6 +391,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       trip.done();
     }
     if (
+      pending ||
       walking ||
       (demo && (Number.isFinite(demo.until) || elapsed - started < 1)) ||
       moment ||
@@ -452,23 +488,28 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       lookX = x;
       lookY = y;
     },
-    react() {
-      if (elapsed - jump < 0.82) return;
-      nature.event("tap");
-      move = (move + 1) % 4;
-      jump = elapsed;
-      if (face)
-        demo = {
-          mood:
-            move === 2
-              ? "Surprised"
-              : move === 3
-                ? "Proud"
-                : move === 1
-                  ? "Happy"
-                  : "Curious",
-          until: elapsed + 1.14,
-        };
+    react(onStart?: () => void) {
+      if (elapsed - jump < 0.92 || pending) return;
+      schedule(() => {
+        if (airborne || carrying) return;
+        nature.event("tap");
+        move = (move + 1) % 4;
+        jump = elapsed;
+        tap = takes.take((["wiggle", "hop", "spin", "bow"] as const)[move]);
+        onStart?.();
+        if (face)
+          demo = {
+            mood:
+              move === 2
+                ? "Surprised"
+                : move === 3
+                  ? "Proud"
+                  : move === 1
+                    ? "Happy"
+                    : "Curious",
+            until: elapsed + 1.14,
+          };
+      });
     },
     show(next?: Companion) {
       clearTimeout(timeout);
@@ -477,6 +518,8 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       pet = next;
       renderer.renderLists.dispose();
       renderer.clear();
+      takes = reactions();
+      pending = undefined;
       face = undefined;
       nature = disposition();
       nextMood = 0;

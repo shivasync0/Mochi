@@ -1,3 +1,5 @@
+import { reactions, tapMotion } from "./generated/engine/reactions.ts";
+import { duration, expression } from "./generated/engine/personality.ts";
 import { disposition } from "./generated/engine/disposition.ts";
 import { faceRig } from "./generated/engine/face.ts";
 import { turnPrep, impact } from "./generated/engine/gait.ts";
@@ -113,4 +115,63 @@ test("affection builds slowly, fatigue slows steps and a nap restores energy", (
   for (let i = 0; i < 460; i++)
     assert.equal(state.tick(0.1, "sleep", false), false);
   assert.ok(state.pace > 0.98);
+});
+
+test("all gestures draw three takes before reusing one, even at bag boundaries", () => {
+  for (const r of [0, 0.29, 0.73, 0.99999]) {
+    const chooser = reactions(() => r);
+    assert.ok(chooser.latency() >= 0.1 && chooser.latency() <= 0.3);
+    for (const kind of [
+      ...Object.keys(duration),
+      "hop",
+      "spin",
+      "bow",
+      "wiggle",
+    ]) {
+      let last;
+      for (let round = 0; round < 12; round++) {
+        const seen = new Set();
+        for (let i = 0; i < 3; i++) {
+          const choice = chooser.take(kind);
+          assert.notEqual(choice, last);
+          seen.add(choice);
+          last = choice;
+        }
+        assert.equal(seen.size, 3);
+      }
+    }
+  }
+});
+
+test("each take changes actual animation and releases its additive pose", async () => {
+  const pet = await model();
+  const layer = expression(pet.root);
+  const part = (n) => pet.root.getObjectByName(n).quaternion.toArray();
+  for (const [name, seconds] of Object.entries(duration)) {
+    const frame = (take, time) => {
+      const o = layer.apply(name, time, 1, false, take);
+      const values = [
+        ...Object.values(o),
+        ...part("Head"),
+        ...part("Ear_L"),
+        ...part("UpperArm_L"),
+      ];
+      layer.restore();
+      assert.ok(values.every(Number.isFinite));
+      return values;
+    };
+    const poses = [0, 1, 2].map((take) => {
+      const samples = [];
+      for (let i = 1; i < 20; i++)
+        samples.push(...frame(take, (i * seconds) / 20));
+      return samples.map((v) => v.toFixed(4)).join();
+    });
+    assert.equal(new Set(poses).size, 3, name);
+  }
+  for (let i = 0; i < 4; i++) {
+    const takes = [0, 1, 2].map((t) => JSON.stringify(tapMotion(i, 0.289, t)));
+    assert.equal(new Set(takes).size, 3);
+    assert.equal(tapMotion(i, 1, 0).phase, 1);
+  }
+  release(pet);
 });

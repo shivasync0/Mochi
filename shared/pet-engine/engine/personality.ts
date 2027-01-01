@@ -1,3 +1,4 @@
+import type { Take } from "./reactions";
 import * as T from "three";
 
 export const duration = {
@@ -49,7 +50,7 @@ export function expression(root: T.Group) {
       }
       active = false;
     },
-    apply(name: Moment, t: number, d: number, planted = false) {
+    apply(name: Moment, t: number, d: number, planted = false, take: Take = 1) {
       for (const p of poses) {
         p.q.copy(p.n.quaternion);
         p.s.copy(p.n.scale);
@@ -120,7 +121,7 @@ export function expression(root: T.Group) {
           reach = 0.22 * hold;
           break;
         case "pout":
-          yaw = -d * 1.16 * smooth(t, 0.18, 0.79) * (1 - smooth(t, 2.21, 3.1));
+          yaw = -d * 1.02 * smooth(t, 0.18, 0.79) * (1 - smooth(t, 2.21, 3.1));
           look = 0.31 * d * hold;
           pitch = 0.19 * hold;
           blink = 0.45 * hold;
@@ -166,6 +167,59 @@ export function expression(root: T.Group) {
           lean = d * 0.22 * hold;
           look = -d * 0.29 * hold;
           tilt = d * 0.2 * k;
+          break;
+      }
+      // Quiet, inquisitive and exuberant takes share contact timing but
+      // have different accents, pauses, and recovery poses.
+      const accent = take - 1;
+      const late = pulse(
+        t,
+        duration[name] * 0.53,
+        duration[name] * 0.72,
+        duration[name] * 0.94,
+      );
+      switch (name) {
+        case "sniff":
+          pitch += 0.067 * hold * Math.sin((10 + accent * 4) * t);
+          look += accent * d * 0.21 * late;
+          break;
+        case "survey":
+          tilt += 0.115 * accent * hold;
+          look += 0.21 * accent * late;
+          break;
+        case "sneeze":
+          pitch *= 1 + 0.17 * accent;
+          reach *= 1 + 0.21 * accent;
+          flick += accent * 0.24 * late;
+          break;
+        case "doze":
+          tilt = accent * 0.13 * hold;
+          pitch += 0.09 * accent * late;
+          break;
+        case "dance":
+          reach *= 1 + 0.22 * accent;
+          lean += 0.064 * accent * hold * Math.cos(5.1 * t);
+          break;
+        case "dizzy":
+          look *= 1 + 0.13 * accent;
+          tilt += 0.19 * accent * late;
+          break;
+        case "tumble":
+          reach *= 1 + 0.33 * accent;
+          look += 0.25 * accent * d * late;
+          break;
+        case "peek":
+          lean += d * accent * 0.095 * late;
+          tilt += 0.112 * accent * hold;
+          break;
+        case "cuddle":
+          tilt += 0.105 * d * accent * hold;
+          pitch += accent * 0.11 * late;
+          reach += 0.14 * accent * hold;
+          break;
+        case "pout":
+          yaw *= 1 + accent * 0.22;
+          tilt += 0.15 * accent * late;
           break;
       }
       head?.rotateX(pitch);

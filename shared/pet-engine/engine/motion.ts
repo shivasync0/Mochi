@@ -34,7 +34,10 @@ export function follow(root: T.Object3D) {
   );
   const chest = root.getObjectByName("Chest");
   const paw = root.getObjectByName("Foot_L");
-  const nodes = [head, chest, paw, ...eyes, ...ears, ...tail].filter(
+  const shoulders = ["UpperArm_L", "UpperArm_R"].map((k) =>
+    root.getObjectByName(k),
+  );
+  const nodes = [head, chest, paw, ...shoulders, ...eyes, ...ears, ...tail].filter(
     (n): n is T.Object3D => !!n,
   );
   const base = nodes.map((n) => ({
@@ -100,6 +103,20 @@ export function follow(root: T.Object3D) {
       const breath = Math.sin(phase) + 0.13 * Math.sin(phase * 2 - 0.5);
       // A scaling chest would move the planted forelegs in the walk.
       const supported = action === "walk" || (action === "sleep" && !settled);
+      if (
+        chest &&
+        supported &&
+        shoulders.every((arm) => arm?.parent === chest)
+      ) {
+        // Cancel the small ribcage expansion at the shoulder joints.
+        // The inherited scale and the entire planted foreleg remain unchanged.
+        const expansion = 1 + 0.012 * breath;
+        chest.scale.multiplyScalar(expansion);
+        for (const arm of shoulders) {
+          arm?.position.divideScalar(expansion);
+          arm?.scale.divideScalar(expansion);
+        }
+      }
       if (chest && !supported) {
         chest.scale.y *= 1 + (0.021 + 0.012 * calm) * breath;
         chest.scale.x *= 1 + 0.011 * breath;
@@ -295,7 +312,7 @@ export function posePreview(pet: Companion) {
     if (yawning) head.rotation.x += 0.15;
     for (const n of eyes)
       n.scale.y *= Math.pow(
-        T.MathUtils.clamp(n.scale.y/n.scale.x,.01,1),
+        T.MathUtils.clamp(n.scale.y / n.scale.x, 0.01, 1),
         0.38 * fatigue,
       );
     glance += damping * ((action === "idle" ? idle : 0) - glance);
@@ -307,7 +324,7 @@ export function posePreview(pet: Companion) {
       (Math.max(
         sleep,
         stretch,
-        yawning ? .65 : 0,
+        yawning ? 0.65 : 0,
         rise ? 0.93 * Math.exp(-(((restWeight - 0.25) / 0.055) ** 2)) : 0,
       ) -
         blink);

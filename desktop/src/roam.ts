@@ -210,8 +210,7 @@ export async function roam(
     if (working && !state.working) {
       working = false;
       void quiet(false);
-      stage.perform("dance");
-      sound("finish");
+      stage.perform("dance", 1, () => sound("finish"));
       lastTouch = now;
       plan();
     } else if (working && now >= dozeAt) {
@@ -334,10 +333,11 @@ export async function roam(
     (e) => {
       if (holding || working || woke || e.button !== 0) return;
       if (touches.poke(performance.now())) {
-        stage.perform("pout", e.offsetX < canvas.clientWidth / 2 ? -1 : 1);
+        stage.perform("pout", e.offsetX < canvas.clientWidth / 2 ? -1 : 1, () =>
+          sound("pet"),
+        );
         hoverUntil = Date.now() + 3200;
-      } else stage.react();
-      sound("pet");
+      } else stage.react(() => sound("pet"));
     },
     { signal },
   );
