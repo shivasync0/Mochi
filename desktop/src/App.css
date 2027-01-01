@@ -258,3 +258,19 @@ strong {
     padding-top: 20px;
   }
 }
+
+.timer {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  background: #fff7e8;
+  color: #244c49;
+  box-shadow: 0 2px 8px #3d253022;
+  border-radius: 22px;
+  padding: 3px 14px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}

@@ -48,6 +48,9 @@ const tints = [
   "#ebddff",
 ];
 export default function App() {
+  const [timer, setTimer] = useState<{ working: boolean; text: string } | null>(
+    null,
+  );
   const [audio, setAudio] = useState(false);
   function toggleAudio() {
     setSound(!audio);
@@ -110,11 +113,12 @@ export default function App() {
             stage.current,
             pet.walkSpeed,
             controller.signal,
+            setTimer,
           );
       })
       .catch(console.error);
     return () => controller.abort();
-  }, [open, pet.walkSpeed]);
+  }, [open, pet]);
   function close() {
     if (open && saved >= 0) {
       setIndex(saved);
@@ -136,6 +140,7 @@ export default function App() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
+      if (timer?.working && e.key !== "Escape") return;
       if (e.key.toLowerCase() === "s") toggleAudio();
       if (e.key === "Escape") close();
       if (e.key.toLowerCase() === "c") setOpen(true);
@@ -153,7 +158,7 @@ export default function App() {
       className={open ? "chooser" : "mini"}
       onContextMenu={(e) => {
         e.preventDefault();
-        setOpen(true);
+        if (!timer?.working) setOpen(true);
       }}
     >
       <section
@@ -170,6 +175,7 @@ export default function App() {
             <span className="bubble">{pet.dialogue.greeting[0]}</span>
           </>
         )}
+        {timer && !open && <span className="timer">{timer.text}</span>}
         <canvas
           ref={canvas}
           aria-label={pet.name + " interactive preview"}
@@ -199,6 +205,7 @@ export default function App() {
           }}
           onPointerUp={(e) => {
             if (
+              (open || !isTauri()) &&
               e.button === 0 &&
               Math.hypot(
                 e.screenX - drag.current.screenX,

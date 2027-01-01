@@ -19,3 +19,21 @@ export function pawPath(
     pitch: 0.38 * Math.sin(2 * Math.PI * swing) * Math.sqrt(arc),
   };
 }
+
+// Integral of a smooth acceleration, cruise and mirrored braking ramp.
+// Sampling absolute distance keeps the last step exact across uneven frames.
+export function travel(distance: number, speed: number) {
+  const ramp = Math.min(0.48, distance / speed);
+  const duration = distance / speed + ramp;
+  const start = (t: number) => {
+    const u = t / ramp;
+    return speed * ramp * u * u * u * (1 - 0.5 * u);
+  };
+  return (time: number) => {
+    if (time <= 0) return 0;
+    if (time >= duration) return distance;
+    if (time < ramp) return start(time);
+    if (time > duration - ramp) return distance - start(duration - time);
+    return speed * (time - 0.5 * ramp);
+  };
+}

@@ -1,3 +1,5 @@
+import { travel } from "./gait.ts";
+import { expression, duration, type Moment } from "./personality.ts";
 import { Spring, posePreview, type Action } from "./motion.ts";
 import * as T from "three";
 
@@ -105,11 +107,17 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     clock = 0,
     step = 0;
   let preview: ReturnType<typeof posePreview> | undefined;
+  let layer: ReturnType<typeof expression> | undefined;
+  let moment: { name: Moment; since: number; side: number } | undefined;
   let walking: {
     direction: number;
-    speed: number;
+    at: (t: number) => number;
+    distance: number;
+    done: () => void;
+    previous: number;
     advance: (dx: number) => void;
   } | null = null;
+  let framing = 0;
   let carrying = false,
     airborne = false,
     altitude = 0,
@@ -119,6 +127,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   function play(name: Action) {
     if (!pet) return;
     if (name !== "walk") walking = null;
+    moment = undefined;
     action = name;
     started = elapsed;
     step = 0;
@@ -128,6 +137,19 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       airborne = false;
       altitude = 0;
     }
+  }
+  function perform(name: Moment, side = 1) {
+    play(
+      name === "dizzy"
+        ? "walk"
+        : name === "pout"
+          ? "sad"
+          : name === "doze"
+            ? "sit"
+            : "idle",
+    );
+    moment = { name, since: elapsed, side };
+    jump = -1;
   }
   function land() {
     play("idle");
@@ -149,20 +171,36 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       altitude += vy * dt;
       if (altitude <= 0) land();
     }
+    if (moment && elapsed - moment.since >= duration[moment.name]) {
+      if (moment.name === "doze") play("sit");
+      else play("idle");
+    }
     // Turn first, then start stride and displacement together.
     const target = yaw + (pet.follow || walking ? 0 : 0.07 * lookX);
     turn += (target - turn) * (1 - Math.exp(-dt * 10));
     if (walking && action !== "walk" && Math.abs(turn - target) < 0.025)
       play("walk");
     const time = elapsed - started;
+    // The ringed tail extends well behind the bind-pose bounds. Reframe
+    // during anticipation only, before computing on-screen stride length.
+    const sideOn = pet.follow && (action === "walk" || action === "sleep");
+    framing = T.MathUtils.clamp(framing + (sideOn ? 1 : -1) * 4 * dt, 0, 1);
+    const margin = T.MathUtils.smoothstep(framing, 0, 1);
+    const fit = 1 - 0.074 * margin;
     const stride =
-      ((pet.stride ?? 0.6) * pet.root.scale.x * canvas.clientHeight) /
+      ((pet.stride ?? 0.6) * pet.root.scale.x * fit * canvas.clientHeight) /
       (2 * camera.top);
-    const tempo =
-      walking && action === "walk"
-        ? (walking.speed * (pet.cycle ?? 1.2)) / stride
-        : 1;
-    const delta = dt * tempo;
+    let delta = dt;
+    const trip = action === "walk" ? walking : null;
+    if (trip) {
+      // Hold the first contact during the posture change. Both ground
+      // travel and the mixer then advance from the exact same displacement.
+      const distance = trip.at(time - 0.25);
+      const dx = distance - trip.previous;
+      trip.previous = distance;
+      delta = (dx * (pet.cycle ?? 1.2)) / stride;
+      if (dx) trip.advance(dx * trip.direction);
+    } else if (moment?.name === "dizzy") delta = dt * (time < 2.6 ? 2 : 0.42);
     clock += delta;
     step += delta;
     pet.update(clock, dt);
@@ -173,16 +211,24 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       pet.follow(
         clock,
         dt,
-        lookX * tracking,
+        trip ? -trip.direction * 0.85 : lookX * tracking,
         lookY * tracking,
         action,
         lean + squash + 0.025 * Math.sin(6 * time),
       );
-    else preview?.(action, step, clock, dt, lookX * tracking, lookY * tracking);
-    if (walking && action === "walk")
-      walking.advance(
-        (walking.direction * delta * stride) / (pet.cycle ?? 1.2),
+    else
+      preview?.(
+        action,
+        step,
+        clock,
+        dt,
+        lookX * tracking,
+        lookY * tracking,
+        time,
       );
+    const gesture = moment
+      ? layer?.apply(moment.name, time, moment.side)
+      : undefined;
     const phase = Math.min(1, (elapsed - jump) / 0.82);
     const pulse = Math.sin(phase * Math.PI) ** 2;
     const swing = Math.sin(phase * Math.PI * 4) * pulse;
@@ -190,22 +236,57 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const spin = move === 2 ? Math.PI * 2 * phase * phase * (3 - 2 * phase) : 0;
     const bow = move === 3 ? 0.38 * pulse : 0;
     const hop = move === 1 ? 0.13 * Math.sin(phase * 2 * Math.PI) ** 2 : 0;
-    pivot.position.y = hop + altitude;
-    pivot.scale.set(1 - 0.5 * squash, 1 + squash, 1 - 0.5 * squash);
+    const compression = squash - (gesture?.squish ?? 0);
+    const roll = gesture?.roll ?? 0;
+    const lift = hop + altitude + (gesture?.hop ?? 0);
+    pivot.position.x =
+      camera.position.x +
+      0.146 * margin * Math.sin(turn) +
+      (gesture?.shift ?? 0) +
+      1.48 * Math.sin(roll);
+    pivot.position.y = lift + 1.48 * (1 - Math.cos(roll));
+    pivot.scale
+      .set(1 - 0.5 * compression, 1 + compression, 1 - 0.5 * compression)
+      .multiplyScalar(fit);
 
     tilt += 0.16 * ((pet.follow || walking ? 0 : lookY * 0.025) - tilt);
-    pivot.rotation.y = turn + spin;
+    pivot.rotation.y = turn + spin + (gesture?.yaw ?? 0);
     pivot.rotation.x = tilt + bow;
-    pivot.rotation.z = (move === 0 ? 0.145 : 0.05) * swing + lean;
+    pivot.rotation.z =
+      (move === 0 ? 0.145 : 0.05) * swing + lean + roll + (gesture?.lean ?? 0);
+    shadow.position.x = camera.position.x * 0.54 + (gesture?.shift ?? 0);
     shadow.scale.x =
       1 -
       hop -
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
     shadow.visible = !(carrying && !gallery);
     renderer.render(scene, camera);
-    timeout = window.setTimeout(() => {
+    layer?.restore();
+    if (trip && trip.previous >= trip.distance) {
+      play("idle");
+      yaw = 0;
+      trip.done();
+    }
+    if (
+      walking ||
+      moment ||
+      airborne ||
+      carrying ||
+      Math.abs(turn - target) > 0.01 ||
+      action === "walk" ||
+      phase < 1 ||
+      time < 1.5 ||
+      (action === "sleep" && time < 14)
+    ) {
       frame = requestAnimationFrame(draw);
-    }, 32);
+    } else {
+      timeout = window.setTimeout(
+        () => {
+          frame = requestAnimationFrame(draw);
+        },
+        action === "sleep" ? 54 : 32,
+      );
+    }
   }
   function pause() {
     clearTimeout(timeout);
@@ -216,10 +297,29 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   return {
     play,
     land,
-    walk(direction: number, speed: number, advance: (dx: number) => void) {
+    perform,
+    hasTail: () =>
+      !!(
+        pet?.root.getObjectByName("Tail") ||
+        pet?.root.getObjectByName("Tail_01")
+      ),
+    walk(
+      direction: number,
+      speed: number,
+      distance: number,
+      advance: (dx: number) => void,
+      done: () => void,
+    ) {
       play("idle");
       yaw = (direction * Math.PI) / 2;
-      walking = { direction, speed, advance };
+      walking = {
+        direction,
+        at: travel(distance, speed),
+        distance,
+        advance,
+        done,
+        previous: 0,
+      };
     },
     faceFront() {
       yaw = 0;
@@ -257,8 +357,13 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       pet = next;
       renderer.renderLists.dispose();
       renderer.clear();
+      layer = undefined;
+      preview = undefined;
       if (!pet) return;
+      framing = 0;
       preview = posePreview(pet);
+      layer = expression(pet.root);
+      pet.root.updateMatrixWorld(true);
       const bounds = new T.Box3().setFromObject(pet.root, true);
       camera.position.x = (bounds.min.x + bounds.max.x) / 2;
       shadow.position.x = camera.position.x * 0.54;

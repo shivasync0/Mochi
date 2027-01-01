@@ -1,3 +1,5 @@
+import { minute, pick, session, touch, type Activity } from "./routine";
+import { sound } from "../generated/engine/sounds";
 import {
   currentMonitor,
   cursorPosition,
@@ -13,6 +15,7 @@ export async function roam(
   stage: Player,
   speed: number,
   signal: AbortSignal,
+  setTimer: (s: ReturnType<typeof session>) => void,
 ) {
   const win = getCurrentWindow();
   const [monitor, size, pos] = await Promise.all([
@@ -57,24 +60,168 @@ export async function roam(
       writing = false;
     }
   }
-  function plan() {
+  let last = "",
+    lastPlay = "",
+    sleeping = false,
+    pressed = false;
+  let lastTouch = Date.now(),
+    nextPlay = lastTouch + 60000 + Math.random() * 90000;
+  let cursorX = x,
+    hoverUntil = 0;
+  let start: number | null = null,
+    working = false,
+    dozeAt = 0;
+  const touches = touch();
+  const idleDelay = () => 12000 + Math.random() * 15000;
+  const blocked = () =>
+    working || holding || falling || pressed || signal.aborted;
+  function plan(delay = idleDelay()) {
     clearTimeout(schedule);
-    schedule = window.setTimeout(walk, 12000 + Math.random() * 12000);
-  }
-  function walk() {
-    if (holding || falling || signal.aborted) return;
-    const direction = x < (left + right) / 2 ? 1 : -1;
-    let distance = (130 + Math.random() * 160) * dpi;
-    stage.walk(direction, speed, (dx) => {
-      x = clamp(x + dx * dpi, left, right);
-      distance -= Math.abs(dx * dpi);
-      void move();
-      if (distance <= 0 || x === left || x === right) {
-        stage.faceFront();
-        plan();
+    if (blocked() || sleeping) return;
+    schedule = window.setTimeout(() => {
+      if (blocked()) return;
+      if (start === null && Date.now() - lastTouch > 5 * minute) {
+        nap();
+        return;
       }
-    });
+      const special = Date.now() >= nextPlay;
+      const choice = pick(special ? lastPlay : last, special, stage.hasTail());
+      if (special) {
+        nextPlay = Date.now() + 90000 + Math.random() * 150000;
+        lastPlay = choice;
+      }
+      run(choice);
+    }, delay);
   }
+  function nap() {
+    clearTimeout(schedule);
+    sleeping = true;
+    stage.faceFront();
+    stage.play("sleep");
+  }
+  function wake() {
+    sleeping = false;
+    lastTouch = Date.now();
+    stage.faceFront();
+    plan();
+  }
+  function run(activity: Activity, retry = true) {
+    if (blocked() || sleeping) return;
+    clearTimeout(schedule);
+    last = activity;
+    const mid = (left + right) / 2;
+    if (activity === "walk" || activity === "chase" || activity === "peek") {
+      // Pursue the latest horizontal cursor position, with a small overshoot.
+      // Stay on the taskbar even if the pointer is in an editor above it.
+      const toward = Math.sign(cursorX - x - size.width / 2) || 1;
+      let goal =
+        activity === "peek"
+          ? x < mid
+            ? left
+            : right
+          : activity === "chase"
+            ? cursorX - size.width / 2 + toward * 48 * dpi
+            : x + (x < mid ? 1 : -1) * (130 + Math.random() * 160) * dpi;
+      goal = clamp(goal, left, right);
+      const direction = Math.sign(goal - x) || (x < mid ? -1 : 1);
+      const distance = Math.abs(goal - x) / dpi;
+      const finish = () => {
+        if (activity === "peek") stage.perform("peek", goal === left ? -1 : 1);
+        if (activity === "chase") {
+          const target = clamp(cursorX - size.width / 2, left, right);
+          if (retry && Math.abs(x - target) > 120 * dpi) {
+            run("chase", false);
+            return;
+          }
+          stage.perform("tumble", direction);
+        }
+        plan();
+      };
+      if (distance < 1) {
+        finish();
+        return;
+      }
+      stage.walk(
+        direction,
+        speed * (activity === "chase" ? 2.12 : 1),
+        distance,
+        (dx) => {
+          x = clamp(x + dx * dpi, left, right);
+          void move();
+        },
+        finish,
+      );
+    } else {
+      stage.faceFront();
+      stage.perform(activity, Math.random() < 0.5 ? -1 : 1);
+      plan();
+    }
+  }
+  async function quiet(on: boolean) {
+    // Restore both properties on cancellation, even if one native call fails.
+    const results = await Promise.allSettled([
+      win.setIgnoreCursorEvents(on),
+      win.setAlwaysOnTop(!on),
+    ]);
+    if (
+      on &&
+      (signal.aborted ||
+        !working ||
+        results.some((r) => r.status === "rejected"))
+    ) {
+      if (working && !signal.aborted) {
+        console.error("Could not enable focus mode", results);
+        cancelSession();
+      } else await quiet(false);
+    }
+  }
+  function cancelSession() {
+    start = null;
+    working = false;
+    setTimer(null);
+    void quiet(false);
+    wake();
+  }
+  function timerTick() {
+    if (start === null) return;
+    const now = Date.now();
+    const state = session(start, now);
+    if (!state) {
+      cancelSession();
+      return;
+    }
+    setTimer(state);
+    if (working && !state.working) {
+      working = false;
+      void quiet(false);
+      stage.perform("dance");
+      sound("finish");
+      lastTouch = now;
+      plan();
+    } else if (working && now >= dozeAt) {
+      stage.perform("doze");
+      dozeAt = Infinity;
+    }
+  }
+  function toggleTimer() {
+    if (start !== null) {
+      cancelSession();
+      return;
+    }
+    if (blocked()) return;
+    start = Date.now();
+    working = true;
+    sleeping = false;
+    clearTimeout(schedule);
+    dozeAt = start + (14 + Math.random() * 7) * minute;
+    stage.faceFront();
+    stage.look(0, 0.2);
+    stage.play("sit");
+    void quiet(true);
+    sound("start");
+    timerTick();
+  }
+  const tick = window.setInterval(timerTick, 500);
   function drop() {
     if (!holding) return;
     holding = false;
@@ -96,6 +243,26 @@ export async function roam(
     }
     frame = requestAnimationFrame(fall);
   }
+  let woke = false;
+  canvas.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.buttons || blocked() || sleeping || Date.now() < hoverUntil) return;
+      const dx = e.offsetX / canvas.clientWidth - 0.5,
+        dy = e.offsetY / canvas.clientHeight - 0.36;
+      if (Math.abs(dx) > 0.28 || Math.abs(dy) > 0.26) return;
+      if (
+        touches.rub(performance.now(), Math.hypot(e.movementX, e.movementY))
+      ) {
+        hoverUntil = Date.now() + 2600;
+        lastTouch = Date.now();
+        stage.faceFront();
+        stage.perform("cuddle", dx < 0 ? -1 : 1);
+        plan();
+      }
+    },
+    { signal },
+  );
   let startX = 0,
     startY = 0,
     ox = 0,
@@ -104,7 +271,11 @@ export async function roam(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || working) return;
+      pressed = true;
+      lastTouch = Date.now();
+      woke = sleeping;
+      sleeping = false;
       clearTimeout(schedule);
       cancelAnimationFrame(frame);
       stage.faceFront();
@@ -136,17 +307,47 @@ export async function roam(
   canvas.addEventListener(
     "lostpointercapture",
     () => {
+      pressed = false;
       if (holding) drop();
       else plan();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "pointerup",
+    (e) => {
+      if (holding || working || woke || e.button !== 0) return;
+      if (touches.poke(performance.now())) {
+        stage.perform("pout", e.offsetX < canvas.clientWidth / 2 ? -1 : 1);
+        hoverUntil = Date.now() + 3200;
+      } else stage.react();
+      sound("pet");
     },
     { signal },
   );
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key.toLowerCase() === "w" && !e.repeat && !e.ctrlKey && !e.altKey) {
-        clearTimeout(schedule);
-        walk();
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "f") {
+        toggleTimer();
+        return;
+      }
+      if (blocked()) return;
+      lastTouch = Date.now();
+      if (key === "z") {
+        if (sleeping) wake();
+        else nap();
+        return;
+      }
+      if (sleeping) return;
+      if (key === "w") run("walk");
+      if (key === "p") {
+        const choice = pick(lastPlay, true, stage.hasTail());
+        lastPlay = choice;
+        nextPlay = Date.now() + 90000 + Math.random() * 150000;
+        run(choice);
       }
     },
     { signal },
@@ -154,21 +355,29 @@ export async function roam(
   // Sample only coordinates, locally. Never store cursor history.
   let busy = false;
   const watch = setInterval(async () => {
-    if (busy || document.hidden) return;
+    if (busy || working || sleeping || document.hidden) return;
     busy = true;
     try {
       const cursor = await cursorPosition();
-      if (!signal.aborted)
+      if (!signal.aborted && !working) {
+        cursorX = cursor.x;
         stage.look(
           clamp((cursor.x - x - size.width / 2) / size.width, -1, 1),
           clamp((cursor.y - y - size.height / 2) / size.height, -1, 1),
         );
+      }
     } finally {
       busy = false;
     }
   }, 80);
   signal.addEventListener("abort", () => {
     clearInterval(watch);
+    clearInterval(tick);
+    if (start !== null) {
+      working = false;
+      void quiet(false);
+      setTimer(null);
+    }
     clearTimeout(schedule);
     cancelAnimationFrame(frame);
     stage.faceFront();
