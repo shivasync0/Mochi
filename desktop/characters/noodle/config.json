@@ -1,0 +1,20 @@
+{
+  "name": "Noodle",
+  "species": "Axolotl",
+  "personality": "Goofy and affectionate",
+  "order": 3,
+  "placeholder": "noodle",
+  "scale": 1,
+  "walkSpeed": 36,
+  "dialogue": {
+    "greeting": [
+      "Bubble break?"
+    ],
+    "focus": [
+      "Just keep swimming."
+    ],
+    "celebration": [
+      "High fins!"
+    ]
+  }
+}

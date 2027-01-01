@@ -1,0 +1,20 @@
+{
+  "name": "Pip",
+  "species": "Owlet",
+  "personality": "Patient and studious",
+  "order": 4,
+  "placeholder": "pip",
+  "scale": 1,
+  "walkSpeed": 38,
+  "dialogue": {
+    "greeting": [
+      "What are we reading?"
+    ],
+    "focus": [
+      "Page by page."
+    ],
+    "celebration": [
+      "Look how far you got!"
+    ]
+  }
+}

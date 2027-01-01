@@ -1,0 +1,20 @@
+{
+  "name": "Mochi",
+  "species": "Red panda",
+  "personality": "Gentle and a little sleepy",
+  "order": 1,
+  "placeholder": "mochi",
+  "scale": 1,
+  "walkSpeed": 45,
+  "dialogue": {
+    "greeting": [
+      "Want to study together?"
+    ],
+    "focus": [
+      "One little step at a time."
+    ],
+    "celebration": [
+      "You did it!"
+    ]
+  }
+}

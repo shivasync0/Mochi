@@ -1,0 +1,20 @@
+{
+  "name": "Byte",
+  "species": "Robot",
+  "personality": "Precise and curious",
+  "order": 2,
+  "placeholder": "byte",
+  "scale": 1,
+  "walkSpeed": 62,
+  "dialogue": {
+    "greeting": [
+      "Systems ready. How are you?"
+    ],
+    "focus": [
+      "One task queued."
+    ],
+    "celebration": [
+      "Progress saved!"
+    ]
+  }
+}

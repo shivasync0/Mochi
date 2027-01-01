@@ -1,0 +1,20 @@
+{
+  "name": "Ziggy",
+  "species": "Fennec fox",
+  "personality": "Playful and energetic",
+  "order": 5,
+  "placeholder": "ziggy",
+  "scale": 1,
+  "walkSpeed": 83,
+  "dialogue": {
+    "greeting": [
+      "Race you to the desk!"
+    ],
+    "focus": [
+      "Ears up. Let’s go!"
+    ],
+    "celebration": [
+      "Victory lap!"
+    ]
+  }
+}

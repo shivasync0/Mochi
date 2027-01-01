@@ -1,0 +1,20 @@
+{
+  "name": "Ember",
+  "species": "Baby dragon",
+  "personality": "Brave and protective",
+  "order": 6,
+  "placeholder": "ember",
+  "scale": 1,
+  "walkSpeed": 52,
+  "dialogue": {
+    "greeting": [
+      "I’ll guard your desk."
+    ],
+    "focus": [
+      "Keep that spark alive."
+    ],
+    "celebration": [
+      "You’re on fire!"
+    ]
+  }
+}
