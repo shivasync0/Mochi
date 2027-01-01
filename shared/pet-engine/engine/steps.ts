@@ -33,6 +33,7 @@ export function steps(body: T.Object3D, head: T.Object3D) {
     sleep: number,
     picked: number,
     joy: number,
+    orient = 0,
   ) => {
     if (!feet[0]) return;
     if (walking) u = phase;
@@ -42,13 +43,14 @@ export function steps(body: T.Object3D, head: T.Object3D) {
     const reach = Math.cos(cycle) * weight;
     const bob = Math.sin(cycle) ** 2 * weight;
     body.position.x = -sway * (owl ? 0.12 : robot ? 0.056 : 0.079);
-    body.rotation.y = (four ? 0.112 : -0.095) * reach;
+    const yaw = (four ? 0.112 : -0.095) * reach;
+    body.rotation.y = yaw + orient * (1 - weight);
     body.rotation.x = weight * (four ? 0.91 : 0.036);
     body.position.z = four ? -0.69 * weight : 0;
     body.position.y += four ? 0.35 * weight : 0;
     head.rotation.x +=
       -body.rotation.x + 0.047 * Math.cos(2 * cycle - 0.83) * weight;
-    head.rotation.y -= body.rotation.y * 0.8;
+    head.rotation.y -= yaw * 0.8;
     head.rotation.z -= sway * 0.047;
     if (fox || newt) {
       head.position.z = -0.17 * weight;

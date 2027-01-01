@@ -68,14 +68,7 @@ export default function ziggy() {
   oval(body, 0xc43d51, [0, 1, 0.09], [0.738, 0.203, 0.603]);
   gem(body, 0, 0.938, 0.706, 0xffce42);
   return idle(3.05, (t, w) => {
-    ears.forEach(
-      (ear, i) =>
-        (ear.rotation.z =
-          -sides[i] *
-          (0.452 +
-            0.04 * w +
-            0.221 * Math.exp(-((((t + 0.31 * i) % 4) - 2) ** 2) / 0.023))),
-    );
-    tail.rotation.z = 0.146 * Math.sin(3.23 * t);
+    ears.forEach((ear, i) => (ear.rotation.z = -sides[i] * (0.452 + 0.04 * w)));
+    tail.rotation.z = 0.146 * Math.sin(3.23 * t + 0.34 * Math.sin(t * 1.12));
   });
 }

@@ -48,22 +48,23 @@ export function rig(standingHeight: number) {
     speed: number,
     motion: (t: number, wave: number, blink: number) => void,
   ) {
-    let next = 1.7;
+    let next = 1.1 + Math.random() * 2;
     return {
       root,
-      update(t: number) {
-        const wave = Math.sin(t * speed);
+      update(t: number, _dt?: number, fatigue = 0) {
+        const wave = Math.sin(t * speed + 0.34 * Math.sin(0.57 * t));
         body.scale.y = 1 + 0.015 * wave;
         head.rotation.set(
           -0.04 + 0.022 * wave,
           0.12 * Math.sin(t * 0.79),
           0.055 * Math.sin(t * 1.07),
         );
-        if (t > next + 0.22) next = t + 2 + Math.random() * 4;
+        const span = 0.22 + 0.18 * fatigue;
+        if (t > next + span) next = t + 2 + Math.random() * 4;
         const blink =
           1 -
           0.96 *
-            Math.sin(Math.PI * T.MathUtils.clamp((t - next) / 0.22, 0, 1)) ** 2;
+            Math.sin(Math.PI * T.MathUtils.clamp((t - next) / span, 0, 1)) ** 2;
         for (const e of eyes) e.scale.y = e.scale.x * blink;
         motion(t, wave, blink);
       },

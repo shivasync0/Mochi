@@ -23,6 +23,35 @@ export class Spring {
   }
 }
 
+function gazeLayer() {
+  const gazeX = new Spring(1040, 61),
+    gazeY = new Spring(940, 59);
+  const neckX = new Spring(136, 22),
+    neckY = new Spring(122, 21),
+    torso = new Spring(59, 15);
+  let dartAt = 0.6 + Math.random(),
+    dartEnd = 0,
+    dx = 0,
+    dy = 0;
+  return (t: number, dt: number, x: number, y: number, action: Action) => {
+    if (t >= dartAt) {
+      dx = (Math.random() - 0.5) * 0.91;
+      dy = (Math.random() - 0.5) * 0.52;
+      dartEnd = t + 0.14 + Math.random() * 0.5;
+      dartAt = dartEnd + 0.82 + Math.random() * 3.1;
+    }
+    const awake = action !== "sleep";
+    const tracking = (v: number, bias: number) =>
+      awake ? T.MathUtils.clamp(v + (t < dartEnd ? bias : 0), -1, 1) : 0;
+    const gx = gazeX.tick(tracking(x, dx), dt);
+    const gy = gazeY.tick(tracking(y, dy), dt);
+    const hx = neckX.tick(gx, dt),
+      hy = neckY.tick(gy, dt);
+    const body = torso.tick(hx, dt);
+    return { gx, gy, hx, hy, body, speed: neckX.v };
+  };
+}
+
 // Add offsets after each mixer sample. Restore them before the next sample so
 // unkeyed bones and held poses can never integrate an offset twice.
 export function follow(root: T.Object3D) {
@@ -37,19 +66,21 @@ export function follow(root: T.Object3D) {
   const shoulders = ["UpperArm_L", "UpperArm_R"].map((k) =>
     root.getObjectByName(k),
   );
-  const nodes = [head, chest, paw, ...shoulders, ...eyes, ...ears, ...tail].filter(
-    (n): n is T.Object3D => !!n,
-  );
+  const nodes = [
+    head,
+    chest,
+    paw,
+    ...shoulders,
+    ...eyes,
+    ...ears,
+    ...tail,
+  ].filter((n): n is T.Object3D => !!n);
   const base = nodes.map((n) => ({
     q: n.quaternion.clone(),
     p: n.position.clone(),
     s: n.scale.clone(),
   }));
-  const gazeX = new Spring(1040, 61),
-    gazeY = new Spring(940, 59);
-  const neckX = new Spring(136, 22),
-    neckY = new Spring(122, 21),
-    torso = new Spring(59, 15);
+  const aim = gazeLayer();
   const earspring = ears.map(() => new Spring(183, 14)),
     plume = tail.map(() => new Spring(90, 12));
   let dream = 0,
@@ -59,11 +90,7 @@ export function follow(root: T.Object3D) {
     phase = 0,
     breathRate = 1.97,
     breathTarget = 1.97;
-  let dartAt = 0.6 + Math.random(),
-    dartEnd = 0,
-    dx = 0,
-    dy = 0,
-    earAt = 1 + Math.random() * 3;
+  let earAt = 1 + Math.random() * 3;
   let calm = 0;
   return {
     restore() {
@@ -140,25 +167,12 @@ export function follow(root: T.Object3D) {
           }
         }
       } else asleep = 0;
-      if (t >= dartAt) {
-        dx = (Math.random() - 0.5) * 0.91;
-        dy = (Math.random() - 0.5) * 0.52;
-        dartEnd = t + 0.14 + Math.random() * 0.5;
-        dartAt = dartEnd + 0.82 + Math.random() * 3.1;
-      }
       if (t >= earAt) {
         if (!settled)
           earspring[Math.random() < 0.5 ? 0 : 1].v += 1.9 + Math.random() * 2;
         earAt = t + 1.67 + Math.random() * 4.9;
       }
-      const awake = action !== "sleep";
-      const tracking = (v: number, bias: number) =>
-        awake ? T.MathUtils.clamp(v + (t < dartEnd ? bias : 0), -1, 1) : 0;
-      const gx = gazeX.tick(tracking(x, dx), dt);
-      const gy = gazeY.tick(tracking(y, dy), dt);
-      const hx = neckX.tick(gx, dt),
-        hy = neckY.tick(gy, dt);
-      const body = torso.tick(hx, dt);
+      const { gx, gy, hx, hy, body, speed } = aim(t, dt, x, y, action);
       if (head) {
         head.rotateY(0.217 * hx);
         head.rotateX(0.133 * hy + 0.018 * Math.sin(phase - 0.34));
@@ -176,7 +190,7 @@ export function follow(root: T.Object3D) {
         }
       ears.forEach((n, i) => {
         const flick = earspring[i].tick(
-          (force - 0.18 * load) * 0.48 + neckX.v * (i ? 0.014 : -0.012),
+          (force - 0.18 * load) * 0.48 + speed * (i ? 0.014 : -0.012),
           dt,
         );
         n?.rotateZ(flick * (i ? -1 : 1));
@@ -185,7 +199,7 @@ export function follow(root: T.Object3D) {
         (1 - calm) *
         (0.043 * Math.sin(0.91 * t + 0.28 * Math.sin(phase)) +
           0.022 * Math.sin(2.31 * t));
-      let bend = (force - 0.21 * load) * 0.23 + neckX.v * 0.013 + balance;
+      let bend = (force - 0.21 * load) * 0.23 + speed * 0.013 + balance;
       tail.forEach((n, i) => {
         bend = plume[i].tick(bend, dt);
         n?.rotateY(T.MathUtils.clamp(bend, -0.085, 0.085));
@@ -205,15 +219,34 @@ export function posePreview(pet: Companion) {
   const body = head?.parent;
   const eyes: T.Object3D[] = [];
   head?.traverse((n) => {
-    if (n.name.startsWith("Pupil")) eyes.push(n);
+    if (n.name.startsWith("Pupil") || /^Eye_[LR]$/.test(n.name)) eyes.push(n);
   });
+  const aim = gazeLayer();
+  const origins = eyes.map((eye) => eye.position.clone());
+  // The idle poses key these axes every frame. Use only the parts the pet has.
+  const trailing: {
+    node: T.Object3D;
+    spring: Spring;
+    side: number;
+    gain: number;
+  }[] = [];
+  body?.traverse((node) => {
+    if (!/^(Antenna|Ear_[LR]|Tail|Gill[1-6]|Wing_[LR])$/.test(node.name))
+      return;
+    const tail = node.name === "Tail";
+    const wing = node.name.startsWith("Wing");
+    trailing.push({
+      node,
+      spring: tail ? new Spring(64, 11) : new Spring(135, 15),
+      side: Math.sign(node.position.x) || 1,
+      gain: tail ? 0.032 : wing ? 0.009 : 0.017,
+    });
+  });
+  let twitchAt = 1 + Math.random() * 3;
   const gait = body && head ? steps(body, head) : undefined;
   if (body?.getObjectByName("Front_L")) pet.stride = 1;
   let bob = 0,
-    glance = 0;
-  let restWeight = 0;
-  let next = 1,
-    idle = 0,
+    restWeight = 0,
     blink = 0;
   return (
     action: Action,
@@ -224,15 +257,11 @@ export function posePreview(pet: Companion) {
     y: number,
     realTime = t,
     load = 0,
-    fatigue = 0,
     bounce = 0,
     yawning = false,
   ) => {
     if (!head || !body) return;
-    if (clock > next) {
-      idle = Math.random() - 0.5;
-      next = clock + 1.4 + Math.random() * 3.6;
-    }
+    const gaze = aim(clock, dt, x, y, action);
     const mix = T.MathUtils.smoothstep(realTime, 0, 0.25);
     const bed = action === "sleep";
     const circling = bed && t > 2 && t < 9.2;
@@ -300,7 +329,19 @@ export function posePreview(pet: Companion) {
       sleep,
       picked,
       joy + reach,
+      0.07 * gaze.body * (1 - sleep),
     );
+    if (clock >= twitchAt && trailing.length) {
+      const detail = trailing[Math.floor(Math.random() * trailing.length)];
+      if (!bed) detail.spring.v += detail.side * (1.1 + Math.random() * 1.8);
+      twitchAt = clock + 1.8 + Math.random() * 4.2;
+    }
+    for (const { node, spring, side, gain } of trailing) {
+      node.rotation.z += spring.tick(
+        -gain * gaze.speed - side * 0.095 * load,
+        dt,
+      );
+    }
     body.rotation.y +=
       4 * Math.PI * T.MathUtils.smoothstep(t, 2, 9.2) * Number(bed);
     body.scale.y *=
@@ -310,14 +351,12 @@ export function posePreview(pet: Companion) {
     head.rotation.x -= 0.07 * bounce;
     body.scale.y += 0.027 * bounce;
     if (yawning) head.rotation.x += 0.15;
-    for (const n of eyes)
-      n.scale.y *= Math.pow(
-        T.MathUtils.clamp(n.scale.y / n.scale.x, 0.01, 1),
-        0.38 * fatigue,
-      );
-    glance += damping * ((action === "idle" ? idle : 0) - glance);
-    head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * y * (1 - sleep);
-    head.rotation.y += (0.25 * x + 0.08 * glance) * (1 - sleep);
+    eyes.forEach((eye, i) => {
+      eye.position.x = origins[i].x + 0.04 * gaze.gx - 0.013 * gaze.hx;
+      eye.position.y = origins[i].y - 0.032 * gaze.gy + 0.01 * gaze.hy;
+    });
+    head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * gaze.hy;
+    head.rotation.y += 0.25 * gaze.hx;
     head.rotation.z += 0.16 * sleep - 0.1 * sad;
     blink +=
       damping *

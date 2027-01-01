@@ -21,7 +21,7 @@ export interface Companion {
   ) => void;
   play?(name: (typeof import("../pets/loader").clips)[number]): void;
   root: T.Group;
-  update(seconds: number, wallDelta?: number): void;
+  update(seconds: number, wallDelta?: number, fatigue?: number): void;
 }
 
 export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
@@ -228,9 +228,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       walking && action !== "walk"
         ? turnPrep(elapsed - walking.since, walking.direction)
         : undefined;
-    const target =
-      (prep && !prep.turn ? turn : yaw) +
-      (pet.follow || walking ? 0 : 0.07 * lookX);
+    const target = prep && !prep.turn ? turn : yaw;
     turn += (target - turn) * (1 - Math.exp(-dt * 10));
     if (prep?.turn && Math.abs(turn - target) < 0.008) play("walk");
     const time = elapsed - started;
@@ -292,7 +290,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     } else if (moment?.name === "dizzy") delta = dt * (time < 2.6 ? 2 : 0.42);
     clock += delta;
     step += delta;
-    pet.update(pet.follow ? clock : elapsed, dt);
+    pet.update(pet.follow ? clock : elapsed, dt, nature.fatigue);
     const lean = swingSpring.tick(0, dt);
     const squash = landing.tick(0, dt);
     const brace =
@@ -322,7 +320,6 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         lookY * tracking,
         time,
         brace,
-        nature.fatigue,
         bounce,
         yawning,
       );
@@ -527,7 +524,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       preview = undefined;
       if (!pet) return;
       framing = 0;
-      preview = posePreview(pet);
+      if (!pet.follow) preview = posePreview(pet);
       layer = expression(pet.root);
       face = faceRig(pet.root);
       if (!pet.play) pet.update(0);

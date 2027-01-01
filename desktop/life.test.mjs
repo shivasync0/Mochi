@@ -1,3 +1,4 @@
+import { posePreview } from "./generated/engine/motion.ts";
 import { reactions, tapMotion } from "./generated/engine/reactions.ts";
 import { duration, expression } from "./generated/engine/personality.ts";
 import { disposition } from "./generated/engine/disposition.ts";
@@ -174,4 +175,29 @@ test("each take changes actual animation and releases its additive pose", async 
     assert.equal(tapMotion(i, 1, 0).phase, 1);
   }
   release(pet);
+});
+
+test("all five procedural pets direct their eyes before head and body without accumulating offsets", async () => {
+  for (const id of ["byte", "noodle", "pip", "ziggy", "ember"]) {
+    const pet = (
+      await import("./generated/pets/placeholders/" + id + ".ts")
+    ).default();
+    const pose = posePreview(pet);
+    const head = pet.root.getObjectByName("Head"),
+      eye = pet.root.getObjectByName("Pupil0");
+    const origin = eye.position.x;
+    for (let i = 1; i <= 36; i++) {
+      const t = i / 60;
+      pet.update(t);
+      const before = head.rotation.y;
+      pose("idle", t, t, 1 / 60, 1, 0);
+      const gx = (eye.position.x - origin) / 0.027,
+        hx = (head.rotation.y - before) / 0.25,
+        bx = head.parent.rotation.y / 0.07;
+      if (i === 1) assert.ok(gx > 0.08 && hx < 0.02 && bx < 0.002, id);
+      if (i === 16) assert.ok(gx > hx && hx > bx && bx > 0, id);
+      assert.ok(Math.abs(eye.position.x - origin) < 0.041, id);
+    }
+    release(pet);
+  }
 });
