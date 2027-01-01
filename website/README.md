@@ -5,7 +5,7 @@ From this directory in PowerShell, run `npm ci` once, then `npm run dev`. Open h
 ## Check the page
 
 - Move your pointer across the hero. Click the pet about a second apart to cycle through a double hop, spin, bow and wiggle. Turn on the speaker icon to hear the effects. Sound is off on each fresh page load.
-- Use Meet the pets to pick a different companion. The homepage selection is temporary and independent of the desktop app.
+- Try a different companion on Home. Use Choose this pet in the gallery to save the website favorite independently of the desktop app.
 - Switch between the sun and moon themes and try a narrow viewport.
 - Reload with reduced motion enabled. The site should show a still portrait and skip the 3D import. It also uses stills for data saver, low reported memory or CPU capacity, or unavailable WebGL.
 - Coming soon is disabled. There is no email form, tracking script or download.
@@ -15,6 +15,15 @@ From this directory in PowerShell, run `npm ci` once, then `npm run dev`. Open h
 Change the product name in `app/brand.ts`. The character named Mochi has its own name in its profile. The homepage and desktop app read the same `../shared/characters` and `../shared/pet-engine` sources. The development and build scripts stage these files automatically. Restart after changing shared files, and keep edits out of generated folders.
 
 A character folder may include a square transparent `portrait.webp` for the cards and low-power fallback. The default is the red panda portrait. A self-contained `model.glb` takes priority over procedural geometry. The site publishes the character assets it uses, so add only files licensed for public distribution.
+
+## Pets gallery
+
+1. Visit [Pets](http://localhost:3000/pets). The six portraits should appear before any GLB request. Open Mochi to load the skinned model.
+2. Drag to rotate. Switch between Walk, Sit, Sleep and Idle. Try Happy, Sad and Jump. Select Picked up and drag, then release to test the landing.
+3. Enable sound and try an action. Browse the other five profiles and try walking. The gallery loads one live pet at a time.
+4. Choose a pet, reload and check the favorite on Home. On mobile with reduced motion enabled, use Enable 3D to opt into the live preview.
+
+[Gallery](../pets.png) · [Preview](../pet-preview.png) · [Phone](../pet-mobile.png)
 
 ## Features page
 

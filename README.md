@@ -31,7 +31,7 @@ Press **Esc** to quit. The first launch opens the chooser. Drag the preview to r
 
 ![Choose your pet](chooser.png)
 
-## Preview the homepage
+## Preview the website
 
 From the repository root, run the following commands in a separate terminal.
 
@@ -41,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-Visit [Home](http://localhost:3000) or [Features](http://localhost:3000/features). Play the four interactive previews and enable the speaker icon for optional sounds. Clicking a pet on the website updates the live preview. Only the Windows app saves your choice.
+Visit [Home](http://localhost:3000), [Features](http://localhost:3000/features) or [Pets](http://localhost:3000/pets). Open a pet, rotate the model and try the eight actions. Choose this pet saves your favorite in this browser. The Windows app keeps its own selection.
 
 ![Homepage](home.png)
 
@@ -50,11 +50,11 @@ Visit [Home](http://localhost:3000) or [Features](http://localhost:3000/features
 ## Add a character
 
 1. Copy a folder under `shared/characters` to a new folder with a unique lowercase name. The folder name is the ID.
-2. Edit `config.json`. Set the display name, species, personality, dialogue, positive scale and walk speed. Set a unique numeric order for keyboard navigation. Walk speed and dialogue are reserved for later behaviors.
+2. Edit `config.json`. Set the display name, species, personality, dialogue, positive scale and walk speed. Set a unique numeric order for keyboard navigation.
 3. Put a self-contained, uncompressed `model.glb` beside the config. Use Y up, face +Z and embed textures. The app fits the resting pose to the window and applies the configured scale. Keep the model in place during animations.
 4. Restart development or rebuild the app. Character folders are discovered at build time. You can reach character ten and beyond with the arrow keys.
 
-The loader starts the **idle** clip. Reserve the exact clip names `idle`, `walk`, `sit`, `sleep`, `happy`, `sad` and `picked_up`. A model without idle displays its resting pose. The included procedural stand-ins animate idle only.
+The loader starts the **idle** clip. Use the exact clip names `idle`, `walk`, `sit`, `sleep`, `happy`, `sad`, `jump` and `picked_up`. See the [rig and motion guide](desktop/README.md#rig-and-motion) for joint names and stride length.
 
 For an absent or unreadable model, set `placeholder` to `mochi`, `byte`, `noodle`, `pip`, `ziggy` or `ember`. Unknown placeholders use Mochi. No model files are needed for the six built-in pets. Use original or commercially licensed assets only.
 
