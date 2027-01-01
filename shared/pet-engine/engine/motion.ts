@@ -42,16 +42,26 @@ export function follow(root: T.Object3D) {
     p: n.position.clone(),
     s: n.scale.clone(),
   }));
-  const gazeX = new Spring(115, 21),
-    gazeY = new Spring(115, 21);
-  const ear = new Spring(190, 11),
+  const gazeX = new Spring(1040, 61),
+    gazeY = new Spring(940, 59);
+  const neckX = new Spring(136, 22),
+    neckY = new Spring(122, 21),
+    torso = new Spring(59, 15);
+  const earspring = ears.map(() => new Spring(183, 14)),
     plume = tail.map(() => new Spring(90, 12));
   let dream = 0,
     kick = false,
     asleep = 0;
-  let next = 1.3,
-    glance = 0,
-    until = 0;
+  let age = 0,
+    phase = 0,
+    breathRate = 1.97,
+    breathTarget = 1.97;
+  let dartAt = 0.6 + Math.random(),
+    dartEnd = 0,
+    dx = 0,
+    dy = 0,
+    earAt = 1 + Math.random() * 3;
+  let calm = 0;
   return {
     restore() {
       nodes.forEach((n, i) => {
@@ -61,7 +71,7 @@ export function follow(root: T.Object3D) {
       });
     },
     apply(
-      t: number,
+      _t: number,
       dt: number,
       x: number,
       y: number,
@@ -74,14 +84,33 @@ export function follow(root: T.Object3D) {
         base[i].p.copy(n.position);
         base[i].s.copy(n.scale);
       });
+      // Time here is independent of the stride clock, even when travel pauses.
+      age += dt;
+      const t = age;
+      calm += (Number(settled) - calm) * (1 - Math.exp(-dt * 3));
+      if (phase >= 2 * Math.PI) {
+        phase -= 2 * Math.PI;
+        breathTarget = 1.62 + Math.random() * 0.75;
+      }
+      breathRate +=
+        (breathTarget * (1 - 0.33 * calm) - breathRate) *
+        (1 - Math.exp(-dt * 2));
+      phase += dt * breathRate;
+      const breath = Math.sin(phase) + 0.13 * Math.sin(phase * 2 - 0.5);
+      // A scaling chest would move the planted forelegs in the walk.
+      const supported = action === "walk" || (action === "sleep" && !settled);
+      if (chest && !supported) {
+        chest.scale.y *= 1 + (0.021 + 0.012 * calm) * breath;
+        chest.scale.x *= 1 + 0.011 * breath;
+        chest.scale.z *= 1 + 0.018 * breath;
+      }
+      if (head)
+        head.position.y += (supported ? 0.009 : 0.017) * Math.sin(phase - 0.28);
       if (settled) {
         if (!asleep) {
           dream = t + 5 + 6 * Math.random();
           asleep = t;
         }
-        const breath = Math.sin((t - asleep) * 1.48);
-        if (chest) chest.scale.y *= 1 + 0.037 * breath;
-        if (head) head.position.y += 0.024 * breath;
         const phase = t - dream;
         if (phase >= 0) {
           const pulse = Math.sin(phase * 19) * Math.exp(-phase * 5);
@@ -93,39 +122,56 @@ export function follow(root: T.Object3D) {
           }
         }
       } else asleep = 0;
-      if (t > next) {
-        glance = (Math.random() - 0.5) * 0.82;
-        until = t + 0.45 + Math.random() * 0.65;
-        next = until + 2 + Math.random() * 4;
-        if (action === "idle") ear.v += Math.random() < 0.5 ? -1.9 : 1.9;
+      if (t >= dartAt) {
+        dx = (Math.random() - 0.5) * 0.91;
+        dy = (Math.random() - 0.5) * 0.52;
+        dartEnd = t + 0.14 + Math.random() * 0.5;
+        dartAt = dartEnd + 0.82 + Math.random() * 3.1;
+      }
+      if (t >= earAt) {
+        if (!settled)
+          earspring[Math.random() < 0.5 ? 0 : 1].v += 1.9 + Math.random() * 2;
+        earAt = t + 1.67 + Math.random() * 4.9;
       }
       const awake = action !== "sleep";
-      const gx = gazeX.tick(
-        awake
-          ? T.MathUtils.clamp(
-              x + (action === "idle" && t < until ? glance : 0),
-              -1,
-              1,
-            )
-          : 0,
-        dt,
-      );
-      const gy = gazeY.tick(awake ? T.MathUtils.clamp(y, -1, 1) : 0, dt);
+      const tracking = (v: number, bias: number) =>
+        awake ? T.MathUtils.clamp(v + (t < dartEnd ? bias : 0), -1, 1) : 0;
+      const gx = gazeX.tick(tracking(x, dx), dt);
+      const gy = gazeY.tick(tracking(y, dy), dt);
+      const hx = neckX.tick(gx, dt),
+        hy = neckY.tick(gy, dt);
+      const body = torso.tick(hx, dt);
       if (head) {
-        head.rotateY(0.23 * gx);
-        head.rotateX(0.145 * gy);
+        head.rotateY(0.217 * hx);
+        head.rotateX(0.133 * hy + 0.018 * Math.sin(phase - 0.34));
+        head.rotateZ(-0.038 * body);
       }
+      if (chest && !supported) chest.rotateY(0.081 * body);
       for (const eye of eyes)
         if (eye) {
-          eye.position.x += 0.037 * gx;
-          eye.position.y -= 0.029 * gy;
+          eye.position.x += 0.044 * gx - 0.014 * hx;
+          eye.position.y -= 0.032 * gy - 0.009 * hy;
         }
-      const flick = ear.tick(force * 0.42 + 0.002 * gazeX.v, dt);
-      ears.forEach((n, i) => n?.rotateZ(flick * (i ? -1 : 1)));
-      let bend = force * 0.32 + gazeX.v * 0.008;
+      ears.forEach((n, i) => {
+        const flick = earspring[i].tick(
+          force * 0.48 + neckX.v * (i ? 0.014 : -0.012),
+          dt,
+        );
+        n?.rotateZ(flick * (i ? -1 : 1));
+      });
+      const balance =
+        (1 - calm) *
+        (0.043 * Math.sin(0.91 * t + 0.28 * Math.sin(phase)) +
+          0.022 * Math.sin(2.31 * t));
+      let bend = force * 0.23 + neckX.v * 0.013 + balance;
       tail.forEach((n, i) => {
         bend = plume[i].tick(bend, dt);
         n?.rotateY(T.MathUtils.clamp(bend, -0.085, 0.085));
+        n?.rotateZ(
+          (1 - calm) *
+            0.018 *
+            Math.sin(1.61 * t - i * 0.49 + 0.4 * Math.sin(phase)),
+        );
       });
     },
   };

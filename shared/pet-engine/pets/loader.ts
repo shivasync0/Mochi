@@ -72,6 +72,16 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   );
   const tracking = follow(scene);
   const mixer = new T.AnimationMixer(scene);
+  // The bundled prototype has a periodic offline idle for GLB viewers.
+  // In-app the live rig owns these channels, so blinks cannot double-fire.
+  if (scene.getObjectByName("Mochi_face_soft")) {
+    const idle = animations.find((clip) => clip.name === "idle");
+    if (idle)
+      idle.tracks = idle.tracks.filter(
+        (track) =>
+          !/^(Head\.|Chest\.scale|Eye_|Eyelid_|Ear_|Tail_)/.test(track.name),
+      );
+  }
   const actions = new Map(animations.map((a) => [a.name, mixer.clipAction(a)]));
 
   let current: T.AnimationAction | undefined;
@@ -86,6 +96,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
     if (!action) return;
 
     if (action === current) {
+      if (name === "idle" || name === "sit") return;
       action.reset().play();
       return;
     }

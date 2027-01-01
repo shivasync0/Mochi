@@ -234,7 +234,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     } else if (moment?.name === "dizzy") delta = dt * (time < 2.6 ? 2 : 0.42);
     clock += delta;
     step += delta;
-    pet.update(clock, dt);
+    pet.update(pet.follow ? clock : elapsed, dt);
     const lean = swingSpring.tick(0, dt);
     const squash = landing.tick(0, dt);
     const tracking = action === "walk" || action === "sleep" ? 0 : 1;
@@ -245,13 +245,13 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         trip ? -trip.direction * 0.85 : lookX * tracking,
         lookY * tracking,
         action,
-        lean + squash + 0.025 * Math.sin(6 * time),
+        lean + squash,
       );
     else
       preview?.(
         action,
         step,
-        clock,
+        elapsed,
         dt,
         lookX * tracking,
         lookY * tracking,
