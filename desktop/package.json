@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "node ../shared/prepare.mjs",
     "prebuild": "node ../shared/prepare.mjs",
+    "rig": "node ../shared/prepare.mjs && node art/export.mjs && node art/check.mjs",
     "pretest": "node ../shared/prepare.mjs",
     "dev": "vite",
     "test": "node --test mochi.test.mjs pets.test.mjs",
