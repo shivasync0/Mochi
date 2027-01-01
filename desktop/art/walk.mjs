@@ -4,7 +4,7 @@ import { sides, tailNames } from "./skin.mjs";
 
 const V = T.Vector3,
   Q = T.Quaternion;
-export const turn = (Math.PI * 2) / 10;
+export const turn = (Math.PI * 4) / 10;
 const tau = 2 * Math.PI;
 export const stride = 1;
 // Solve each pair of links in the sagittal plane. Elbows fold backward,

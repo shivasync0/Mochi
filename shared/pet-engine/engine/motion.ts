@@ -143,6 +143,7 @@ export function posePreview(pet: Companion) {
   if (body?.getObjectByName("Front_L")) pet.stride = 1;
   let bob = 0,
     glance = 0;
+  let restWeight = 0;
   let next = 1,
     idle = 0,
     blink = 0;
@@ -161,9 +162,28 @@ export function posePreview(pet: Companion) {
       next = clock + 1.4 + Math.random() * 3.6;
     }
     const mix = T.MathUtils.smoothstep(realTime, 0, 0.25);
-    const sleep = action === "sleep" ? T.MathUtils.smoothstep(t, 0, 1.25) : 0;
+    const bed = action === "sleep";
+    const circling = bed && t > 2 && t < 9.2;
+    const stretch = bed && t < 2 ? Math.sin((t * Math.PI) / 2) ** 2 : 0;
+    const rise = !bed && restWeight > 0;
+    restWeight = T.MathUtils.clamp(
+      restWeight +
+        dt * (bed && t > 9.2 ? 0.58 : rise && action === "idle" ? -0.48 : -4),
+      0,
+      1,
+    );
+    const sleep = T.MathUtils.smoothstep(restWeight, 0, 1);
+    const dream =
+      bed && t > 11
+        ? Math.exp(-((((t - 12) % 12) - 6) ** 2) / 0.1) * Math.sin(20 * t)
+        : 0;
+    const reach = rise ? Math.sin(restWeight * Math.PI) ** 2 : stretch;
     const sit = action === "sit" ? T.MathUtils.smoothstep(t, 0, 0.9) : 0;
-    const walk = action === "walk" ? mix : 0;
+    const circle = circling
+      ? T.MathUtils.smoothstep(t, 2, 2.4) *
+        (1 - T.MathUtils.smoothstep(t, 8.8, 9.2))
+      : 0;
+    const walk = circling ? circle : action === "walk" ? mix : 0;
     const picked = action === "picked_up" ? mix : 0;
     const jump =
       action === "jump" ? Math.max(0, 1 - ((t - 0.64) / 0.32) ** 2) : 0;
@@ -190,15 +210,36 @@ export function posePreview(pet: Companion) {
         0.1 * joy +
         0.11 * picked * Math.sin(5 * t) -
         body.rotation.z);
-    body.scale.x = 1 + squash * 0.53;
+    body.scale.x = 1 + squash * 0.53 + 0.072 * sleep;
     body.scale.y *= 1 - 0.17 * sleep - 0.1 * sit - squash + 0.055 * jump;
 
-    gait?.(action === "walk", t / 1.2, mix, dt, sleep, picked, joy);
+    gait?.(
+      circling || action === "walk",
+      circling ? (t - 2) / 0.9 : t / 1.2,
+      walk,
+      dt,
+      sleep,
+      picked,
+      joy + reach,
+    );
+    body.rotation.y +=
+      4 * Math.PI * T.MathUtils.smoothstep(t, 2, 9.2) * Number(bed);
+    body.scale.y *=
+      1 - 0.075 * sleep + 0.022 * sleep * Math.sin(1.54 * t) + 0.043 * reach;
+    head.rotation.x -= 0.25 * reach;
+    head.rotation.z += 0.075 * dream;
     glance += damping * ((action === "idle" ? idle : 0) - glance);
     head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * y * (1 - sleep);
     head.rotation.y += (0.25 * x + 0.08 * glance) * (1 - sleep);
     head.rotation.z += 0.16 * sleep - 0.1 * sad;
-    blink += damping * (sleep - blink);
+    blink +=
+      damping *
+      (Math.max(
+        sleep,
+        stretch,
+        rise ? 0.93 * Math.exp(-(((restWeight - 0.25) / 0.055) ** 2)) : 0,
+      ) -
+        blink);
     eyes.forEach((n) => (n.scale.y *= 1 - 0.95 * blink));
   };
 }
