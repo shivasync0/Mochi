@@ -1,0 +1,22 @@
+# Mochi • Windows prototype
+
+Run `npm start` from this folder in PowerShell. On a fresh checkout run `npm ci` first. Development uses Node 24, Rust stable x64 MSVC, Visual Studio C++ Build Tools, and WebView2.
+
+The launcher uses the installed compiler with a Windows SDK extracted from Microsoft NuGet packages in %LOCALAPPDATA%\MochiBuild. It sets paths only for the process it starts. The initial setup needs Internet access and the first Rust compilation can take several minutes. With a full system SDK you can also use `npm run tauri dev` directly.
+
+## Check the window
+
+1. Wait for the red panda to appear in the middle of the desktop.
+2. Place a light or dark application behind Mochi. Check for a transparent background, a soft shadow and no frame. Switching to another app should leave Mochi visible.
+3. Watch for 15 seconds. Look for breathing, blinks, small head movements, ear twitches and a swaying tail.
+4. Click Mochi and press Escape to close. Alt+F4 also works when focused.
+
+This first step has no dragging or custom click-through. Its 340 × 340 window can intercept clicks. The procedural pet is a stand-in for the final GLB. All character geometry and colors are generated in the app. No telemetry or user storage is implemented.
+
+## Development
+
+- `npm test` checks mesh data and samples the idle animation.
+- `npm run build` checks TypeScript and builds the web frontend.
+- `npm run dev` previews the scene in a browser. Only Tauri provides desktop transparency and always-on-top behavior.
+
+The renderer accepts a character factory returning a Three.js group and an update function. Character-specific modeling and animation live in src/pets/placeholders. The selection screen and model loading are future steps.
