@@ -17,6 +17,8 @@ The launcher uses the installed compiler with a Windows SDK extracted from Micro
 
 Press C, set **Desktop height**, and choose the pet to save it. Escape discards the change if you already have a pet. The default standing height is 128 logical pixels. The slider runs from 96 to 200. Windows maps logical pixels to physical pixels, so 128 at 150% scaling is about 192 physical pixels. Measuring the window itself includes transparent space for the tail, jumps and timer. Breathing, moving ears and different poses change the visible silhouette.
 
+[Watch the 128 px movement review and follow the test checklist](MOTION.md). The guide includes the animation audit and the next requests for the 3D artist.
+
 ## Try the behaviors
 
 With the desktop pet focused, use these shortcuts.
@@ -73,4 +75,4 @@ The shared Three.js player blends expressions in 0.25 seconds. Eye bones handle 
 
 ## Play and sound
 
-Tap a pet once per second to cycle through a double hop, spin, bow and wiggle. Dragging the chooser preview still rotates it. Sound starts off each launch. Click the speaker in the chooser or press S in the focused app to toggle it. Choose a pet or tap one to hear short bubble effects.
+Space taps about 1.5 seconds apart to cycle through a double hop, spin, bow and wiggle. Dragging the chooser preview still rotates it. Sound starts off each launch. Click the speaker in the chooser or press S in the focused app to toggle it. Choose a pet or tap one to hear short bubble effects.
