@@ -23,6 +23,7 @@ export function mountScene(canvas: HTMLCanvasElement) {
   camera.position.set(0.432, 2.45, 10);
   camera.lookAt(0.432, 1.54, 0);
   function resize() {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
     const aspect = canvas.clientWidth / canvas.clientHeight;
     const h = 1.98 * Math.max(1, 1 / aspect);
     camera.top = h;
@@ -78,7 +79,14 @@ export function mountScene(canvas: HTMLCanvasElement) {
   );
   shadow.position.set(0.24, 0.012, 0);
   let pet: Companion | undefined;
-  scene.add(shadow);
+  const pivot = new T.Group();
+  scene.add(shadow, pivot);
+  let yaw = 0,
+    lookX = 0,
+    lookY = 0,
+    jump = -1;
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   let timeout = 0,
     frame = 0,
     elapsed = 0,
@@ -88,6 +96,12 @@ export function mountScene(canvas: HTMLCanvasElement) {
     elapsed += Math.min(0.1, (now - last) / 1000);
     last = now;
     pet.update(elapsed);
+    const phase = Math.min(1, (elapsed - jump) / 0.56);
+    const bounce = Math.sin(phase * Math.PI) ** 2;
+    pivot.position.y = 0.22 * bounce;
+    pivot.rotation.y += 0.18 * (yaw + 0.32 * lookX - pivot.rotation.y);
+    pivot.rotation.x += 0.16 * (lookY * 0.115 - pivot.rotation.x);
+    pivot.rotation.z = 0.065 * Math.sin(phase * 2 * Math.PI);
     renderer.render(scene, camera);
     timeout = window.setTimeout(() => {
       frame = requestAnimationFrame(draw);
@@ -100,6 +114,16 @@ export function mountScene(canvas: HTMLCanvasElement) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    rotate(delta: number) {
+      yaw += delta;
+    },
+    look(x: number, y: number) {
+      lookX = x;
+      lookY = y;
+    },
+    react() {
+      jump = elapsed;
+    },
     show(next?: Companion) {
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
@@ -110,12 +134,18 @@ export function mountScene(canvas: HTMLCanvasElement) {
       const bounds = new T.Box3().setFromObject(pet.root, true);
       camera.position.x = (bounds.min.x + bounds.max.x) / 2;
       shadow.position.x = camera.position.x * 0.54;
-      scene.add(pet.root);
+      pivot.position.x = camera.position.x;
+      pet.root.position.x = -camera.position.x;
+      pivot.add(pet.root);
+      pivot.rotation.set(0, 0, 0);
+      yaw = lookX = lookY = 0;
+      jump = -1;
       elapsed = 0;
       last = performance.now();
       draw(last);
     },
     dispose() {
+      observer.disconnect();
       document.removeEventListener("visibilitychange", pause);
       window.removeEventListener("resize", resize);
       clearTimeout(timeout);
