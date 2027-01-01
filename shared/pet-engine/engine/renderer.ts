@@ -149,7 +149,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       if (altitude <= 0) land();
     }
     // Turn first, then start stride and displacement together.
-    const target = yaw + (pet.follow ? 0 : 0.07 * lookX);
+    const target = yaw + (pet.follow || walking ? 0 : 0.07 * lookX);
     turn += (target - turn) * (1 - Math.exp(-dt * 10));
     if (walking && action !== "walk" && Math.abs(turn - target) < 0.025)
       play("walk");
@@ -188,7 +188,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     pivot.position.y = hop + altitude;
     pivot.scale.set(1 - 0.5 * squash, 1 + squash, 1 - 0.5 * squash);
 
-    tilt += 0.16 * ((pet.follow ? 0 : lookY * 0.025) - tilt);
+    tilt += 0.16 * ((pet.follow || walking ? 0 : lookY * 0.025) - tilt);
     pivot.rotation.y = turn + spin;
     pivot.rotation.x = tilt + bow;
     pivot.rotation.z = (move === 0 ? 0.145 : 0.05) * swing + lean;

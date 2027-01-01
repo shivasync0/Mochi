@@ -38,10 +38,12 @@ export default function noodle() {
       [0.185, 0.419, 0.187],
     );
     arm.rotation.z = -s * 0.41;
-    oval(body, pink, [s * 0.489, 0.235, 0.438], [0.322, 0.243, 0.367]);
+    const foot = group(body, 0, 0, 0);
+    foot.name = s < 0 ? "Step_L" : "Step_R";
+    oval(foot, pink, [s * 0.489, 0.235, 0.438], [0.322, 0.243, 0.367]);
     for (let j = -1; j <= 1; j++)
       oval(
-        body,
+        foot,
         0xff859f,
         [s * 0.489 + 0.12 * j, 0.18, 0.765 - 0.022 * j * j],
         [0.073, 0.08, 0.08],

@@ -78,7 +78,9 @@ export default function byte() {
     oval(arm, ink, [0, 0, 0], [0.216, 0.19, 0.2]);
     oval(arm, blue, [0, -0.29, 0.11], [0.21, 0.31, 0.262]);
     oval(arm, white, [0, -0.4, 0.13], [0.22, 0.235, 0.268]);
-    const boot = group(body, s * 0.376, 0.247, 0.235);
+    const foot = group(body, 0, 0, 0);
+    foot.name = s < 0 ? "Step_L" : "Step_R";
+    const boot = group(foot, s * 0.376, 0.247, 0.235);
     shell(boot, 0.61, 0.42, 0.81, 0.19, blue, 0, 0);
     shell(boot, 0.59, 0.137, 0.77, 0.066, ink, -0.174, 0);
     shell(boot, 0.27, 0.06, 0.04, 0.019, gold, 0, 0.402);

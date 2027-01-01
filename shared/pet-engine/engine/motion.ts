@@ -4,9 +4,12 @@ export type Action = Parameters<NonNullable<Companion["play"]>>[0];
 export class Spring {
   x = 0;
   v = 0;
-  private stiffness:number
-  private drag:number
-  constructor(stiffness=100,drag=15){this.stiffness=stiffness;this.drag=drag}
+  private stiffness: number;
+  private drag: number;
+  constructor(stiffness = 100, drag = 15) {
+    this.stiffness = stiffness;
+    this.drag = drag;
+  }
   tick(target: number, dt: number) {
     const steps = Math.max(1, Math.ceil(dt * 120));
     for (let i = 0; i < steps; i++) {
@@ -107,6 +110,11 @@ export function posePreview(pet: Companion) {
   head?.traverse((n) => {
     if (n.name.startsWith("Pupil")) eyes.push(n);
   });
+  const feet = ["Step_L", "Step_R"].map((name) => body?.getObjectByName(name));
+  const inverse = new T.Matrix4(),
+    offset = new T.Matrix4(),
+    rest = new T.Matrix4();
+  let glance = 0;
   let next = 1,
     idle = 0,
     blink = 0;
@@ -143,7 +151,7 @@ export function posePreview(pet: Companion) {
       damping *
       (0.31 * picked +
         0.44 * jump +
-        0.095 * walk * wave ** 2 +
+        0.055 * walk * wave ** 2 +
         0.13 * joy ** 2 -
         body.position.y);
     body.rotation.z +=
@@ -154,11 +162,38 @@ export function posePreview(pet: Companion) {
         body.rotation.z);
     body.scale.x = 1 + squash * 0.53;
     body.scale.y *= 1 - 0.17 * sleep - 0.1 * sit - squash + 0.055 * jump;
+
+    // Cancel the torso's bob during contact. The return arc advances
+    // one full stride relative to the moving ground in half a cycle.
+    if (walk) {
+      body.updateMatrix();
+      inverse.copy(body.matrix).invert();
+    }
+    feet.forEach((foot, i) => {
+      if (!foot) return;
+      if (walk) {
+        const phase = (t / 1.2 + i * 0.5) % 1;
+        const swing = Math.max(0, 2 * phase - 1);
+        offset.makeTranslation(
+          0,
+          0.13 * Math.sin(Math.PI * swing) ** 2,
+          0.15 - 0.6 * phase + 0.6 * T.MathUtils.smoothstep(swing, 0, 1),
+        );
+        foot.matrixAutoUpdate = false;
+        foot.matrix.multiplyMatrices(inverse, offset);
+      } else if (foot.matrixAutoUpdate) return;
+      const weight = walk || 1 - mix;
+      const values = foot.matrix.elements;
+      for (let k = 0; k < 16; k++)
+        values[k] = T.MathUtils.lerp(rest.elements[k], values[k], weight);
+      foot.matrixWorldNeedsUpdate = true;
+      if (!weight) foot.matrixAutoUpdate = true;
+    });
+    glance += damping * ((action === "idle" ? idle : 0) - glance);
     head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * y * (1 - sleep);
-    head.rotation.y += (0.25 * x + 0.08 * idle) * (1 - sleep);
+    head.rotation.y += (0.25 * x + 0.08 * glance) * (1 - sleep);
     head.rotation.z += 0.16 * sleep - 0.1 * sad;
     blink += damping * (sleep - blink);
     eyes.forEach((n) => (n.scale.y *= 1 - 0.95 * blink));
   };
 }
-

@@ -49,8 +49,10 @@ export default function ziggy() {
       [s * 0.14, -0.278, 0.909],
     );
     oval(body, sand, [s * 0.329, 0.48, 0.43], [0.19, 0.425, 0.201]);
-    oval(body, brown, [s * 0.329, 0.181, 0.509], [0.202, 0.178, 0.236]);
-    oval(body, sand, [s * 0.549, 0.26, 0.127], [0.249, 0.252, 0.317]);
+    const foot = group(body, 0, 0, 0);
+    foot.name = s < 0 ? "Step_L" : "Step_R";
+    oval(foot, brown, [s * 0.329, 0.181, 0.509], [0.202, 0.178, 0.236]);
+    oval(foot, sand, [s * 0.549, 0.26, 0.127], [0.249, 0.252, 0.317]);
   }
   oval(
     head,

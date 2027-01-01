@@ -91,10 +91,12 @@ export default function ember() {
       [s * 0.531, 0.749, 0.43],
       [0.198, 0.365, 0.191],
     ).rotation.z = -s * 0.36;
-    oval(body, plum, [s * 0.477, 0.23, 0.401], [0.326, 0.237, 0.336]);
+    const foot = group(body, 0, 0, 0);
+    foot.name = s < 0 ? "Step_L" : "Step_R";
+    oval(foot, plum, [s * 0.477, 0.23, 0.401], [0.326, 0.237, 0.336]);
     for (let j = -1; j <= 1; j++)
       oval(
-        body,
+        foot,
         0xffdda1,
         [s * 0.477 + j * 0.132, 0.17, 0.716 - 0.032 * j * j],
         [0.062, 0.061, 0.089],

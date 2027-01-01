@@ -159,3 +159,32 @@ test("parse an embedded GLB triangle and normalize its height", async () => {
   release(pet);
 });
 
+
+import { posePreview, Spring } from "./generated/engine/motion.ts";
+
+test("procedural feet stay planted through each stance", async () => {
+  for (const id of ["byte", "noodle", "pip", "ziggy", "ember"]) {
+    const create = (await import("./generated/pets/placeholders/" + id + ".ts")).default;
+    const pet = create();
+    const pose = posePreview(pet);
+    const p = new T.Vector3();
+    for (let frame = 72; frame < 144; frame++) {
+      const t = frame / 60;
+      pet.update(t);
+      pose("walk", t, t, 1 / 60, 0, 0);
+      const left = frame < 108;
+      pet.root.getObjectByName(left ? "Step_L" : "Step_R").getWorldPosition(p);
+      assert.ok(Math.abs(p.y) < 1e-6, id);
+      assert.ok(Math.abs(p.z + (frame % 36) / 120 - 0.15) < 1e-6, id);
+      pet.root.getObjectByName(left ? "Step_R" : "Step_L").getWorldPosition(p);
+      if (frame % 36 === 18) assert.ok(p.y > 0.12, id);
+    }
+  }
+});
+
+test("secondary motion settles at low frame rates", () => {
+  const spring = new Spring(190, 11);
+  spring.v = 3;
+  for (let i = 0; i < 30; i++) spring.tick(0, 1 / 15);
+  assert.ok(Math.abs(spring.x) < 0.001);
+});

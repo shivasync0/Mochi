@@ -57,9 +57,11 @@ export default function pip() {
         j === 1 ? honey : coffee,
         800,
       );
+    const foot = group(body, 0, 0, 0);
+    foot.name = s < 0 ? "Step_L" : "Step_R";
     for (let i = -1; i <= 1; i++)
       oval(
-        body,
+        foot,
         0xff992a,
         [s * 0.41 + i * 0.151, 0.151, 0.451],
         [0.118, 0.158, 0.273],
