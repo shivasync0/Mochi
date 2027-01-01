@@ -27,7 +27,9 @@ Click the pet to focus its window. Tap again for different reactions. Press **S*
 
 Press **Esc** to quit. The first launch opens the chooser. Drag the preview to rotate it, tap to play, and confirm to save your selection locally. Right-click your pet or press C to reopen the chooser. Escape cancels changes. In desktop mode the keyboard shortcuts switch and save immediately.
 
-[Windows setup and testing](desktop/README.md)
+[Windows setup and testing](desktop/README.md) · [Watch Mochi move](mochi-motion.webm)
+
+Try **W** to walk, **P** to play, **Z** to sleep or wake, and **F** for a quiet 25-minute focus session and five-minute break. During focus the window ignores clicks. Use Alt+Tab to select Mochi and press **F** again to stop early.
 
 ![Choose your pet](chooser.png)
 
@@ -54,7 +56,7 @@ Visit [Home](http://localhost:3000), [Features](http://localhost:3000/features) 
 3. Put a self-contained, uncompressed `model.glb` beside the config. Use Y up, face +Z and embed textures. The app fits the resting pose to the window and applies the configured scale. Keep the model in place during animations.
 4. Restart development or rebuild the app. Character folders are discovered at build time. You can reach character ten and beyond with the arrow keys.
 
-The loader starts the **idle** clip. Use the exact clip names `idle`, `walk`, `sit`, `sleep`, `happy`, `sad`, `jump` and `picked_up`. See the [rig and motion guide](desktop/README.md#rig-and-motion) for joint names and stride length.
+The loader starts the **idle** clip. Use the exact clip names `idle`, `walk`, `sit`, `sleep`, `happy`, `sad`, `jump` and `picked_up`. Add an optional `wake` clip for a gradual return to idle. See the [rig and motion guide](desktop/README.md#rig-and-motion) for joint names and stride length.
 
 For an absent or unreadable model, set `placeholder` to `mochi`, `byte`, `noodle`, `pip`, `ziggy` or `ember`. Unknown placeholders use Mochi. No model files are needed for the six built-in pets. Use original or commercially licensed assets only.
 
