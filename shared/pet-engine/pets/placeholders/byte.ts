@@ -2,6 +2,7 @@ import { T, group, oval, cord, rig, sides, gem } from "./rig.ts";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 export default function byte() {
   const { head, body, idle } = rig();
+  body.name = "byte";
   const white = 0xe0f3fa,
     blue = 0x3256b9,
     ink = 0x132446,
@@ -34,6 +35,7 @@ export default function byte() {
   shell(head, 2.02, 1.29, 0.62, 0.31, ink, 0, 0.555);
   const tip = group(head, 0, 0.71, 0);
   cord(tip, ink, 0.052, [0, 0, 0], [0.08, 0.31, 0], [0.23, 0.434, 0]);
+  tip.name = "Antenna";
   const light = gem(tip, 0.23, 0.434, 0, gold);
   light.scale.setScalar(0.142);
   oval(body, ink, [0, 1.12, 0], [0.44, 0.26, 0.39]);
@@ -75,6 +77,7 @@ export default function byte() {
       ).rotation.z = -0.29;
     const arm = group(body, s * 0.65, 0.945, 0);
     arms.push(arm);
+    arm.name = s < 0 ? "Arm_L" : "Arm_R";
     oval(arm, ink, [0, 0, 0], [0.216, 0.19, 0.2]);
     oval(arm, blue, [0, -0.29, 0.11], [0.21, 0.31, 0.262]);
     oval(arm, white, [0, -0.4, 0.13], [0.22, 0.235, 0.268]);

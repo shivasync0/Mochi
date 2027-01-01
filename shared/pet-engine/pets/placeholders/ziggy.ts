@@ -1,12 +1,14 @@
 import { T, group, oval, cord, rig, sides, fluff, coat, gem } from "./rig.ts";
 export default function ziggy() {
   const { body, head, eye, idle } = rig();
+  body.name = "ziggy";
   const sand = 0xf2a04c,
     cream = 0xffedc9,
     brown = 0x502429;
   head.position.y = 1.71;
   const ears: T.Group[] = [];
   const tail = group(body, 0.56, 0.41, -0.395);
+  tail.name = "Tail";
   const plume = oval(tail, sand, [0.567, 0.23, 0], [0.804, 0.353, 0.359], 64);
   plume.rotation.z = 0.47;
   coat(plume, (x) => new T.Color(x > 0.407 ? cream : sand), 8000, 0.059);
@@ -22,6 +24,7 @@ export default function ziggy() {
   for (const s of sides) {
     const ear = group(head, s * 0.579, 0.397, -0.136);
     ears.push(ear);
+    ear.name = s < 0 ? "Ear_L" : "Ear_R";
     const outer = oval(ear, sand, [0, 0.529, 0], [0.462, 0.84, 0.258], 64);
     coat(outer, (_, y) => new T.Color(y > 0.75 ? brown : sand), 6300, 0.049);
     oval(ear, cream, [0, 0.566, 0.106], [0.391, 0.697, 0.207]);
@@ -48,10 +51,12 @@ export default function ziggy() {
       [s * 0.082, -0.305, 0.914],
       [s * 0.14, -0.278, 0.909],
     );
-    oval(body, sand, [s * 0.329, 0.48, 0.43], [0.19, 0.425, 0.201]);
+    const front = group(body, 0, 0, 0);
+    front.name = s < 0 ? "Front_L" : "Front_R";
+    oval(front, sand, [s * 0.329, 0.48, 0.43], [0.19, 0.425, 0.201]);
     const foot = group(body, 0, 0, 0);
     foot.name = s < 0 ? "Step_L" : "Step_R";
-    oval(foot, brown, [s * 0.329, 0.181, 0.509], [0.202, 0.178, 0.236]);
+    oval(front, brown, [s * 0.329, 0.181, 0.509], [0.202, 0.178, 0.236]);
     oval(foot, sand, [s * 0.549, 0.26, 0.127], [0.249, 0.252, 0.317]);
   }
   oval(

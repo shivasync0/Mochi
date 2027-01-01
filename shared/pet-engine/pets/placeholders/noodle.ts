@@ -1,6 +1,7 @@
 import { group, oval, cord, rig, sides, smile, gem } from "./rig.ts";
 export default function noodle() {
   const { body, head, eye, blush, idle } = rig();
+  body.name = "noodle";
   const pink = 0xffa6b2,
     berry = 0xdf326a,
     cream = 0xffe2c0;
@@ -16,6 +17,7 @@ export default function noodle() {
     for (let i = 0; i < 3; i++) {
       const fin = group(head, s * 0.91, 0.273 - i * 0.295, -0.13);
       gills.push(fin);
+      fin.name = "Gill" + gills.length;
       const len = 0.93 - i * 0.147;
       oval(fin, berry, [0, len * 0.49, 0], [0.139, len * 0.56, 0.138]);
       for (let j = 1; j < 6; j++)
@@ -31,8 +33,10 @@ export default function noodle() {
         }
       gem(fin, 0, len, 0, 0xff8d87);
     }
+    const front = group(body, 0, 0, 0);
+    front.name = s < 0 ? "Front_L" : "Front_R";
     const arm = oval(
-      body,
+      front,
       pink,
       [s * 0.537, 0.745, 0.472],
       [0.185, 0.419, 0.187],

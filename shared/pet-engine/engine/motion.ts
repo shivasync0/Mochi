@@ -1,3 +1,4 @@
+import { steps } from "./steps.ts";
 import * as T from "three";
 import type { Companion } from "./renderer";
 export type Action = Parameters<NonNullable<Companion["play"]>>[0];
@@ -138,11 +139,10 @@ export function posePreview(pet: Companion) {
   head?.traverse((n) => {
     if (n.name.startsWith("Pupil")) eyes.push(n);
   });
-  const feet = ["Step_L", "Step_R"].map((name) => body?.getObjectByName(name));
-  const inverse = new T.Matrix4(),
-    offset = new T.Matrix4(),
-    rest = new T.Matrix4();
-  let glance = 0;
+  const gait = body && head ? steps(body, head) : undefined;
+  if (body?.getObjectByName("Front_L")) pet.stride = 1;
+  let bob = 0,
+    glance = 0;
   let next = 1,
     idle = 0,
     blink = 0;
@@ -153,13 +153,14 @@ export function posePreview(pet: Companion) {
     dt: number,
     x: number,
     y: number,
+    realTime = t,
   ) => {
     if (!head || !body) return;
     if (clock > next) {
       idle = Math.random() - 0.5;
       next = clock + 1.4 + Math.random() * 3.6;
     }
-    const mix = T.MathUtils.smoothstep(t, 0, 0.25);
+    const mix = T.MathUtils.smoothstep(realTime, 0, 0.25);
     const sleep = action === "sleep" ? T.MathUtils.smoothstep(t, 0, 1.25) : 0;
     const sit = action === "sit" ? T.MathUtils.smoothstep(t, 0, 0.9) : 0;
     const walk = action === "walk" ? mix : 0;
@@ -175,13 +176,14 @@ export function posePreview(pet: Companion) {
     const joy = action === "happy" ? mix * Math.sin(8 * t) : 0;
     const sad = action === "sad" ? mix : 0;
     const damping = 1 - Math.exp(-dt * 15);
-    body.position.y +=
+    bob +=
       damping *
       (0.31 * picked +
         0.44 * jump +
         0.055 * walk * wave ** 2 +
         0.13 * joy ** 2 -
-        body.position.y);
+        bob);
+    body.position.y = bob;
     body.rotation.z +=
       damping *
       (0.083 * wave * walk +
@@ -191,32 +193,7 @@ export function posePreview(pet: Companion) {
     body.scale.x = 1 + squash * 0.53;
     body.scale.y *= 1 - 0.17 * sleep - 0.1 * sit - squash + 0.055 * jump;
 
-    // Cancel the torso's bob during contact. The return arc advances
-    // one full stride relative to the moving ground in half a cycle.
-    if (walk) {
-      body.updateMatrix();
-      inverse.copy(body.matrix).invert();
-    }
-    feet.forEach((foot, i) => {
-      if (!foot) return;
-      if (walk) {
-        const phase = (t / 1.2 + i * 0.5) % 1;
-        const swing = Math.max(0, 2 * phase - 1);
-        offset.makeTranslation(
-          0,
-          0.13 * Math.sin(Math.PI * swing) ** 2,
-          0.15 - 0.6 * phase + 0.6 * T.MathUtils.smoothstep(swing, 0, 1),
-        );
-        foot.matrixAutoUpdate = false;
-        foot.matrix.multiplyMatrices(inverse, offset);
-      } else if (foot.matrixAutoUpdate) return;
-      const weight = walk || 1 - mix;
-      const values = foot.matrix.elements;
-      for (let k = 0; k < 16; k++)
-        values[k] = T.MathUtils.lerp(rest.elements[k], values[k], weight);
-      foot.matrixWorldNeedsUpdate = true;
-      if (!weight) foot.matrixAutoUpdate = true;
-    });
+    gait?.(action === "walk", t / 1.2, mix, dt, sleep, picked, joy);
     glance += damping * ((action === "idle" ? idle : 0) - glance);
     head.rotation.x += 0.37 * sleep + 0.23 * sad + 0.12 * y * (1 - sleep);
     head.rotation.y += (0.25 * x + 0.08 * glance) * (1 - sleep);

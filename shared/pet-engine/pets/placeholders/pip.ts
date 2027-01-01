@@ -1,6 +1,7 @@
 import { T, group, oval, cord, rig, sides, fluff, gem } from "./rig.ts";
 export default function pip() {
   const { body, head, eye, idle } = rig();
+  body.name = "pip";
   const coffee = 0x805139,
     honey = 0xd09755,
     cream = 0xffeaca;
@@ -46,6 +47,7 @@ export default function pip() {
     brow.rotation.z = s * 0.17;
     const wing = group(body, s * 0.763, 1.16, 0.224);
     wings.push(wing);
+    wing.name = s < 0 ? "Wing_L" : "Wing_R";
     for (let j = 0; j < 3; j++)
       fluff(
         oval(

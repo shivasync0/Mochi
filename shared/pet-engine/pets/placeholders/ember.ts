@@ -1,6 +1,7 @@
 import { T, group, oval, cord, rig, sides, smile, gem } from "./rig.ts";
 export default function ember() {
   const { body, head, eye, idle } = rig();
+  body.name = "ember";
   const violet = 0x7843bf,
     lilac = 0xc582ef,
     amber = 0xffaa39,
@@ -42,6 +43,7 @@ export default function ember() {
       );
     const wing = group(body, s * 0.463, 0.97, -0.353);
     wings.push(wing);
+    wing.name = s < 0 ? "Wing_L" : "Wing_R";
     wing.scale.x = s;
     const outline = new T.Shape();
     outline.moveTo(0, 0);
@@ -85,12 +87,10 @@ export default function ember() {
       [0.948, 0.273, 0.093],
       [1.137, -0.195, 0.098],
     );
-    oval(
-      body,
-      violet,
-      [s * 0.531, 0.749, 0.43],
-      [0.198, 0.365, 0.191],
-    ).rotation.z = -s * 0.36;
+    const arm = group(body, s * 0.531, 0.99, 0.43);
+    arm.name = s < 0 ? "Arm_L" : "Arm_R";
+    oval(arm, violet, [0, -0.241, 0], [0.198, 0.365, 0.191]).rotation.z =
+      -s * 0.36;
     const foot = group(body, 0, 0, 0);
     foot.name = s < 0 ? "Step_L" : "Step_R";
     oval(foot, plum, [s * 0.477, 0.23, 0.401], [0.326, 0.237, 0.336]);

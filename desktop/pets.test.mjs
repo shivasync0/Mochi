@@ -168,16 +168,25 @@ test("procedural feet stay planted through each stance", async () => {
     const pet = create();
     const pose = posePreview(pet);
     const p = new T.Vector3();
-    for (let frame = 72; frame < 144; frame++) {
-      const t = frame / 60;
+    const four=["ziggy","noodle"].includes(id);
+    for(let frame=72;frame<144;frame++){
+      const t=frame/60;
       pet.update(t);
-      pose("walk", t, t, 1 / 60, 0, 0);
-      const left = frame < 108;
-      pet.root.getObjectByName(left ? "Step_L" : "Step_R").getWorldPosition(p);
-      assert.ok(Math.abs(p.y) < 1e-6, id);
-      assert.ok(Math.abs(p.z + (frame % 36) / 120 - 0.15) < 1e-6, id);
-      pet.root.getObjectByName(left ? "Step_R" : "Step_L").getWorldPosition(p);
-      if (frame % 36 === 18) assert.ok(p.y > 0.12, id);
+      pose("walk",t,t,1/60,0,0);
+      for(const end of four?["Step","Front"]:["Step"]){
+        const fore=end==="Front";
+        for(const side of ["L","R"]){
+          const phase=(frame/72+(side==="L"?0:.5)+(fore?.75:0))%1;
+          const stance=four?.6:.5;
+          const z=fore?(id==="noodle"?.029:0):four?(id==="ziggy"?-.53:-.85):0;
+          const y=fore&&id==="noodle"?-.35:0;
+          pet.root.getObjectByName(end+"_"+side).getWorldPosition(p);
+          if(phase<=stance){
+            assert.ok(Math.abs(p.y-y)<1e-6,id);
+            assert.ok(Math.abs(p.z-z-(four?1:.6)*(stance/2-phase))<1e-6,id);
+          }else if(Math.abs(phase-(1+stance)/2)<.008)assert.ok(p.y>y+.12,id);
+        }
+      }
     }
   }
 });
