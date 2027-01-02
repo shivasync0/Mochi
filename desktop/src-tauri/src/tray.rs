@@ -49,6 +49,7 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
 pub struct Panel {
     screens: Vec<String>,
     bookmark: String,
+    update: String,
     chooser: bool,
     timer: bool,
     locked: bool,
@@ -168,6 +169,9 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
         if !panel.timer {
             menu = menu.text("chooser", "Settings · choose pet and size");
         }
+    }
+    if !panel.update.is_empty() && !panel.timer {
+        menu = menu.text("update", panel.update);
     }
     let menu = menu
         .item(&shortcut)

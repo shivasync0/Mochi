@@ -37,6 +37,42 @@ export function useShell(
   stage: RefObject<ReturnType<typeof mountScene> | null>,
 ) {
   const [bookmark, mark] = useState("");
+  const [update, setUpdate] = useState("");
+  const checking = useRef(false);
+  const ready = useRef(false);
+  async function checkUpdate(manual = false) {
+    if (checking.current) return;
+    checking.current = true;
+    try {
+      if (ready.current) {
+        if (manual && !timer) await invoke("apply_update");
+        return;
+      }
+      if (manual) setUpdate("Checking for updates…");
+      const status = await invoke<string>("check_update");
+      ready.current = !["current", "disabled"].includes(status);
+      setUpdate(
+        ready.current
+          ? "Restart to update · " + status
+          : status === "disabled"
+            ? ""
+            : manual
+              ? "Up to date · Check again"
+              : "Check for updates",
+      );
+    } catch {
+      ready.current = false;
+      setUpdate(manual ? "Update unavailable · Retry" : "Check for updates");
+    } finally {
+      checking.current = false;
+    }
+  }
+  useEffect(() => {
+    if (!isTauri()) return;
+    void checkUpdate();
+    const t = setInterval(() => void checkUpdate(), 12 * 60 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
   const [visible, show] = useState(true);
   const [prefs, setPrefs] = useState({ ...preferences });
   const [screens, setScreens] = useState<{
@@ -69,6 +105,10 @@ export function useShell(
   }, []);
   const handle = useRef<(id: string) => void>(() => {});
   handle.current = (id) => {
+    if (id === "update") {
+      void checkUpdate(true);
+      return;
+    }
     if (id.startsWith("screen-")) {
       const i = Number(id.slice(7));
       if (!screens.list[i]) return;
@@ -151,5 +191,5 @@ export function useShell(
           ),
         },
       }).catch(console.error);
-  }, [chooser, timer, visible, prefs, screens, bookmark]);
+  }, [chooser, timer, visible, prefs, screens, bookmark, update]);
 }

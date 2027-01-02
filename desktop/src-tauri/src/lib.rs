@@ -3,8 +3,10 @@ mod outline;
 mod packs;
 mod source;
 mod tray;
+mod updates;
 pub fn run() {
     tauri::Builder::default()
+        .manage(updates::Download::default())
         .manage(links::Pending::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             links::receive(app, args)
@@ -13,12 +15,18 @@ pub fn run() {
         .manage(tray::Hotkey::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            if option_env!("MOCHI_UPDATE_ENABLED") == Some("1") {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             tray::setup(app)?;
             links::receive(app.handle(), std::env::args().collect());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             outline::outline,
+            updates::check_update,
+            updates::apply_update,
             links::take_link,
             packs::install_pet,
             packs::installed_pets,
