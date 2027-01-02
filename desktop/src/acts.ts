@@ -1,3 +1,4 @@
+import { hideAt, crossScreen, type Position } from "./flight.ts";
 import { extraFaces, signatures } from "./living.ts";
 import type { Mood } from "../generated/engine/face";
 import type { mountScene } from "../generated/engine/renderer";
@@ -13,7 +14,11 @@ const faceClip: Record<string, string> = {
   Proud: "proud",
   Mischievous: "mischievous",
 };
-const props = new Set<string>([...signatures, "juggle", "catch_leaf"]);
+const props = new Set<string>([
+  ...signatures.filter((s) => s !== "window_hide_seek"),
+  "juggle",
+  "catch_leaf",
+]);
 export function available(stage: Stage | null, id: string) {
   if (
     [
@@ -42,18 +47,10 @@ export const moving = new Set([
   "climb",
   "perch",
   "balloon_leaf",
+  "paper_plane",
+  "kite",
+  "window_hide_seek",
 ]);
-type Position = {
-  x: number;
-  y: number;
-  left: number;
-  right: number;
-  floor: number;
-  top: number;
-  dpi: number;
-  width: number;
-  height: number;
-};
 const smooth = (t: number) => {
   t = Math.max(0, Math.min(1, t));
   return t * t * (3 - 2 * t);
@@ -74,6 +71,7 @@ export function acts(
   position: () => Position,
   move: (x: number, y: number) => void,
   signal: AbortSignal,
+  reveal: (part: number) => void = () => {},
 ) {
   let frame = 0,
     active = "",
@@ -111,6 +109,7 @@ export function acts(
     for (const timeout of timers) clearTimeout(timeout);
     timers.clear();
     if (!keepBubble) clearScene();
+    if (active === "window_hide_seek") reveal(1);
     if (original && home) move(original.x, original.floor);
     if (active) stage.faceFront();
     active = "";
@@ -121,6 +120,8 @@ export function acts(
     scene = true;
     scenery({
       kind,
+      direction:
+        kind === "paper_plane" && p.x > (p.left + p.right) / 2 ? -1 : 1,
       text,
       level,
       start: Date.now() - (text ? 0 : performance.now() - began),
@@ -133,6 +134,7 @@ export function acts(
     const p = position();
     const edge = id === "perch" ? edgePosition(p) : undefined;
     if (id === "perch" && !edge) return false;
+    if (id === "window_hide_seek" && !hideAt(p, context.edge, 0)) return false;
     stop(true, keepBubble);
     const clip = faceClip[id] || id;
     const mood = extraFaces.find((m) => m === id);
@@ -166,12 +168,44 @@ export function acts(
       emotion(5, "Happy");
       if (offset < 3.25) after(3250 - offset * 1000, () => sound("boing"));
     }
+    const cues: Record<
+      string,
+      [Mood, number, Mood, number, Mood, "squeak" | "boing" | "jingle"]
+    > = {
+      doodle: ["Curious", 4.01, "Amazed", 5.04, "Giggling", "squeak"],
+      kite: ["Happy", 3.09, "Surprised", 4.92, "Proud", "boing"],
+      paper_plane: ["Proud", 4.03, "Amazed", 5.93, "Happy", "boing"],
+      window_hide_seek: [
+        "Shy",
+        2.53,
+        "Mischievous",
+        4.83,
+        "Giggling",
+        "squeak",
+      ],
+      rain_cloud: ["Curious", 3.34, "Surprised", 5.5, "Sulky", "boing"],
+      ninja: ["Mischievous", 3.66, "Surprised", 5.38, "Proud", "boing"],
+    };
+    if (cues[id]) {
+      const [start, at, shock, finish, end, sfx] = cues[id];
+      emotion(0.16, start);
+      emotion(at, shock);
+      emotion(finish, end);
+      if (offset < at) after(1000 * (at - offset), () => sound(sfx));
+    }
     if (id === "Giggling") sound("squeak");
     if (id === "climb") {
       emotion(4.84, "Surprised");
       emotion(5.64, "Proud");
     }
-    if (id === "perch" || id === "climb" || id === "balloon_leaf") {
+    const across = id === "paper_plane" || id === "kite";
+    if (
+      across ||
+      id === "window_hide_seek" ||
+      id === "perch" ||
+      id === "climb" ||
+      id === "balloon_leaf"
+    ) {
       original = p;
       // Only the transparent margins may cross a work-area edge.
       const inset = id === "climb" ? p.width * 0.13 : 0;
@@ -187,7 +221,18 @@ export function acts(
         let x = p.x,
           y = p.floor;
         const height = p.floor - top;
-        if (id === "climb") {
+        if (across) {
+          ({ x, y } = crossScreen(p, t, id === "kite"));
+        } else if (id === "window_hide_seek") {
+          const frame = hideAt(p, context.edge, t);
+          if (!frame) {
+            stop();
+            return;
+          }
+          x = frame.x;
+          y = frame.y;
+          reveal(frame.cut);
+        } else if (id === "climb") {
           const edgeIn = smooth(t / 0.85) * (1 - smooth((t - 6.15) / 0.85));
           x += (side - x) * edgeIn;
           y -= height * (smooth((t - 0.72) / 3.44) - smooth((t - 5.94) / 0.95));
@@ -223,7 +268,13 @@ export function acts(
       }
       frame = requestAnimationFrame(place);
     }
-    after((seconds - offset) * 1000, () => stop());
+    after((seconds - offset) * 1000, () => {
+      if (across) {
+        const end = crossScreen(p, seconds, id === "kite");
+        move(end.x, p.floor);
+      }
+      stop(!across);
+    });
     return true;
   }
   return {

@@ -48,6 +48,12 @@ export const signatures = [
   "pillow_fort",
   "balloon_leaf",
   "chai_stall",
+  "doodle",
+  "window_hide_seek",
+  "kite",
+  "rain_cloud",
+  "paper_plane",
+  "ninja",
 ] as const;
 export const extraFaces = [
   "Giggling",

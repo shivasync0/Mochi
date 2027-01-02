@@ -31,7 +31,8 @@ export function Preferences({
         <>
           <p>
             Choose a performance to play on your desktop. Grey buttons need
-            matching model clips.
+            matching model clips. Perch and window hide require a floating
+            window.
           </p>
           <div className="rehearse">
             {[

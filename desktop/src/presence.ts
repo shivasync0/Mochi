@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import type { Edge } from "./flight.ts";
 import { options, type Options } from "./living.ts";
 
 const key = "mochi.life.1";
@@ -13,7 +14,7 @@ export const settings = read();
 export const context = {
   idle_ms: 0,
   quiet: isTauri(),
-  edge: null as [number, number, number] | null,
+  edge: null as Edge | null,
   hidden: false,
   focus: false,
 };

@@ -53,6 +53,11 @@ export function hitRegion(
     }
     ctx.globalCompositeOperation = "copy";
     ctx.drawImage(canvas, 0, 0, w, h);
+    // Mirror the visible slice of the pet in the native Windows region.
+    if (canvas.dataset.reveal !== undefined) {
+      const start = Math.floor(h * Number(canvas.dataset.reveal));
+      ctx.clearRect(0, start, w, h - start);
+    }
     if (hud) {
       ctx.globalCompositeOperation = "source-over";
       const box = hud.getBoundingClientRect();

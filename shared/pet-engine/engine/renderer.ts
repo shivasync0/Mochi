@@ -386,7 +386,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
     shadow.visible =
       !(carrying && !gallery) &&
-      !["climb", "balloon_leaf", "perch"].includes(extra);
+      !["climb", "balloon_leaf", "perch", "kite", "paper_plane", "window_hide_seek"].includes(extra);
     renderer.render(scene, camera);
     afterPaint?.();
     face?.restore();

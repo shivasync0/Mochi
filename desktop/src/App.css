@@ -403,15 +403,15 @@ button.bubble {
 .rehearse {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 14px auto;
+  gap: 5px;
+  margin: 10px auto;
 }
 .rehearse button,
 .life-panel select {
   border: 1px solid #ded2bf;
   background: white;
   border-radius: 12px;
-  padding: 8px 4px;
+  padding: 5px 3px;
   font:
     700 14px "Nunito Variable",
     sans-serif;

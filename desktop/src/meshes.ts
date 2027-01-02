@@ -397,9 +397,12 @@ function doodle(root: Parent) {
       p = ink(u),
       vanish = ease(t, 5.62, 6.68);
     pencil.position.set(p.x, p.y, 0.14);
-    pencil.rotation.z =
-      0.22 + 0.19 * Math.sin(2 * pi * u) + pulse(t, 4, 4.36, 4.92);
-    pencil.scale.setScalar(ease(t, 0.06, 0.66) * (1 - ease(t, 4.07, 4.73)));
+    // Project the barrel back from the tip towards the moving drawing paw.
+    const dx = p.x - (0.15 + 0.11 * (p.x - 0.54)),
+      dy = p.y - (0.354 + 0.28 * (p.y - 0.55));
+    pencil.rotation.z = Math.atan2(dy, dx) + 0.26 * pulse(t, 4, 4.36, 4.92);
+    const grip = ease(t, 0.06, 0.66) * (1 - ease(t, 4.07, 4.73));
+    pencil.scale.set((grip * Math.hypot(dx, dy)) / 0.35, grip, grip);
     stroke.geometry.setDrawRange(0, Math.ceil(24 * u) * 36);
     stroke.material.opacity = 1 - vanish;
     const wink = ease(t, 3.94, 4.18) * (1 - ease(t, 5.36, 5.87));
@@ -483,6 +486,17 @@ function rain(root: Parent) {
 
 function ninja(root: Parent) {
   const knot = group(root, -0.285, 0.808, 0.08);
+  line(
+    knot,
+    0xe3394b,
+    [
+      [0, 0, 0],
+      [0.193, 0.047, 0],
+      [0.351, 0.051, 0],
+      [0.507, 0.009, 0],
+    ],
+    0.028,
+  );
   oval(knot, 0xcf3042, 0, 0, 0, 0.057, 0.052, 0.041);
   const ribbons = [-1, 1].map((d) =>
     line(
@@ -515,8 +529,9 @@ function ninja(root: Parent) {
   return (t: number) => {
     const slide = slip(t);
     knot.scale.setScalar(ease(t, 0.02, 0.41) * (1 - ease(t, 4.1, 4.97)));
-    knot.position.x = -0.288 + 0.23 * slide;
-    knot.position.y = 0.807 - 0.1 * slide - 0.24 * ease(t, 4.02, 4.9);
+    knot.position.x =
+      -0.261 + 0.23 * slide - 0.078 * pulse(t, 2.17, 2.87, 3.67);
+    knot.position.y = 0.854 - 0.1 * slide - 0.24 * ease(t, 4.02, 4.9);
     ribbons.forEach(
       (r, i) => (r.rotation.z = 0.15 * Math.sin(9 * t + i) + 0.48 * slide),
     );

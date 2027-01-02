@@ -391,3 +391,94 @@ test("signature geometry is finite, distinct, disposable and never substituted f
   }
   assert.equal(propsFor("missing", new T.Group()), undefined);
 });
+
+test("flight lands on the opposite side at every size and keeps kite headroom", async () => {
+  const { crossScreen } = await import("./src/flight.ts");
+  for (const scale of [1, 1.5, 2])
+    for (const height of [96, 128, 200])
+      for (const kite of [true, false]) {
+        const p = {
+          top: -950,
+          left: -2050,
+          right: -470,
+          x: -1910,
+          floor: -315,
+          y: -315,
+          width: Math.ceil(height * 1.62) * scale,
+          height: Math.ceil(height * 1.41) * scale,
+          dpi: scale,
+        };
+        for (const direction of [1, -1]) {
+          if (direction < 0) p.x = -510;
+          const start = crossScreen(p, 0, kite),
+            end = crossScreen(p, 7.9, kite);
+          assert.equal(start.x, p.x);
+          assert.ok(direction * (end.x - start.x) > 1200);
+          assert.equal(end.y, p.floor);
+          for (let t = 0; t <= 7.91; t += 0.05) {
+            const { x, y } = crossScreen(p, t, kite);
+            assert.ok(x >= p.left && x <= p.right);
+            assert.ok(
+              y <= p.floor && y >= p.top + (kite ? 0.59 * p.height : 0),
+            );
+          }
+        }
+      }
+});
+test("window hide and seek follows a real edge, clips the hidden portion, and rejects short or maximized windows", async () => {
+  const { hideAt } = await import("./src/flight.ts");
+  const p = {
+    left: 0,
+    top: 0,
+    right: 1250,
+    floor: 824,
+    x: 100,
+    y: 824,
+    width: 208,
+    height: 181,
+    dpi: 1,
+  };
+  const edge = [264, 398, 998, 730];
+  for (const invalid of [
+    null,
+    [0, 0, 1920, 1080],
+    [0, 388, 164, 700],
+    [264, 398, 998, 440],
+    [-1050, 310, -20, 820],
+  ])
+    assert.equal(hideAt(p, invalid, 2), undefined);
+  const hidden = hideAt(p, edge, 2.18),
+    first = hideAt(p, edge, 2.99),
+    second = hideAt(p, edge, 5.19),
+    exit = hideAt(p, edge, 7.8);
+  assert.ok(hidden.cut < 0.1);
+  assert.ok(second.x - first.x > 300);
+  for (const f of [hidden, first, second]) {
+    assert.ok(Math.abs(f.y + f.cut * p.height - edge[1]) < 0.01);
+  }
+  assert.deepEqual(exit, { x: p.x, y: p.floor, cut: 1 });
+});
+
+test("all nine signature clips are eligible when supported and unavailable during work", async () => {
+  const { acts } = await import("./src/acts.ts");
+  const { lengths } = await import("./art/encore.mjs");
+  const stage = { clipDuration: (id) => lengths[id] || 0 };
+  const show = acts(
+    stage,
+    () => ({}),
+    () => {},
+    new AbortController().signal,
+  );
+  assert.equal(new Set(signatures).size, 9);
+  for (const id of signatures) {
+    assert.ok(lengths[id] > 6 && lengths[id] <= 8);
+    for (const key of ["quiet", "focus", "hidden"]) {
+      context[key] = true;
+      try {
+        assert.equal(show.start(id), false);
+      } finally {
+        context[key] = false;
+      }
+    }
+  }
+});

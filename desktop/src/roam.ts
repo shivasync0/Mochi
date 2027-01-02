@@ -18,6 +18,7 @@ import {
   variety,
   reminders,
 } from "./living.ts";
+import { hideAt } from "./flight.ts";
 import { acts, available, moving, edgePosition } from "./acts.ts";
 import { progress, reward } from "./progress.ts";
 
@@ -157,6 +158,15 @@ export async function roam(
       void move();
     },
     signal,
+    (fraction) => {
+      if (fraction >= 1) {
+        delete canvas.dataset.reveal;
+        canvas.style.clipPath = "";
+      } else {
+        canvas.dataset.reveal = String(fraction);
+        canvas.style.clipPath = "inset(0 0 " + (100 - 100 * fraction) + "% 0)";
+      }
+    },
   );
   const detector = shakeDetector();
   let shaken = 0,
@@ -189,6 +199,7 @@ export async function roam(
   const allowed = (id: string) =>
     available(stage, id) &&
     !(prefs.parked && moving.has(id)) &&
+    (id !== "window_hide_seek" || !!hideAt(position(), context.edge, 0)) &&
     (id !== "perch" || !!edgePosition(position()));
   function plan(delay = intervalMs(settings.activity)) {
     clearTimeout(schedule);
@@ -251,7 +262,10 @@ export async function roam(
       return;
     }
     if (id === "dance") stage.perform("dance", 1, () => sound("jingle"));
-    else show.start(id);
+    else if (!show.start(id) && (id === "perch" || id === "window_hide_seek")) {
+      show.show("info", "I need a floating window with space above it.");
+      show.after(3700, () => show.stop());
+    }
     later();
   }
   function nap(id?: string) {

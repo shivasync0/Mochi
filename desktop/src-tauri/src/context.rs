@@ -3,7 +3,7 @@
 pub struct WorkContext {
     idle_ms: u32,
     quiet: bool,
-    edge: Option<[i32; 3]>,
+    edge: Option<[i32; 4]>,
 }
 
 #[tauri::command]
@@ -83,7 +83,7 @@ pub fn work_context(window: tauri::WebviewWindow) -> WorkContext {
                 && r.top <= full.top
                 && r.bottom >= full.bottom;
             if !state.quiet && r.right - r.left > 220 {
-                state.edge = Some([r.left, r.top, r.right]);
+                state.edge = Some([r.left, r.top, r.right, r.bottom]);
             }
         }
     }
