@@ -1,4 +1,5 @@
 "use client";
+import { windowsDownload } from "../installer";
 import type { Mood } from "../../generated/engine/face";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -139,6 +140,7 @@ function Viewer({
   const [status, setStatus] = useState<
     "still" | "loading" | "ready" | "failed"
   >("loading");
+  const [launch, setLaunch] = useState(false);
   const [force, setForce] = useState(false);
   const [action, setAction] = useState<Action>("idle");
   const [expression, setExpression] = useState<Mood | null>(null);
@@ -338,11 +340,44 @@ function Viewer({
                 </button>
               ))}
         </div>
-        <button className="favorite" onClick={confirm}>
-          {chosen ? <Check /> : <Heart fill="currentColor" />}
-          {chosen ? "Your chosen pet" : "Choose this pet"}
-        </button>
-        <small>Saved in this browser only</small>
+        <div className="adoption">
+          <a
+            className="favorite"
+            onClick={() => setLaunch(true)}
+            href={"mochi://pet/" + pet.id}
+          >
+            Get this pet <ArrowUpRight size={20} aria-hidden />
+          </a>
+          <button
+            className="savePet"
+            onClick={confirm}
+            aria-pressed={chosen}
+            title="Save in this browser"
+          >
+            {chosen ? <Check /> : <Heart />}
+            {chosen ? "Your chosen pet" : "Choose this pet"}
+          </button>
+        </div>
+        <div className="launchInfo" aria-live="polite">
+          {launch ? (
+            <>
+              <span>Didn't open? You'll need Mochi for Windows.</span>
+              {windowsDownload ? (
+                <a className="getWindows" href={windowsDownload}>
+                  Download for Windows
+                </a>
+              ) : (
+                <button type="button" disabled className="getWindows">
+                  Windows download · Coming soon
+                </button>
+              )}
+            </>
+          ) : (
+            <span>
+              Get it in the Windows app or save a favorite in this browser.
+            </span>
+          )}
+        </div>
       </div>
     </>
   );

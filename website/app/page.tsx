@@ -1,4 +1,5 @@
 "use client";
+import { windowsDownload } from "./installer";
 import { sound } from "../generated/engine/sounds";
 import { favorite } from "./favorite";
 import Link from "next/link";
@@ -34,18 +35,27 @@ export default function Home() {
               you study, code, and create.
             </p>
             <div className="actions flex items-center flex-wrap gap-7">
-              <button disabled className="soon flex items-center gap-3">
-                <svg
-                  viewBox="0 0 22 22"
-                  width="19"
-                  height="19"
-                  aria-hidden
-                  fill="currentColor"
+              {windowsDownload ? (
+                <a
+                  className="soon flex items-center gap-3"
+                  href={windowsDownload}
                 >
-                  <path d="M1 3.5 9 2.4V10H1zm9.5-1.3L21 1v9H10.5zM1 11.5h8v8L1 18.4zm9.5 0H21V21l-10.5-1.4z" />
-                </svg>
-                Coming soon
-              </button>
+                  Download for Windows
+                </a>
+              ) : (
+                <button disabled className="soon flex items-center gap-3">
+                  <svg
+                    viewBox="0 0 22 22"
+                    width="19"
+                    height="19"
+                    aria-hidden
+                    fill="currentColor"
+                  >
+                    <path d="M1 3.5 9 2.4V10H1zm9.5-1.3L21 1v9H10.5zM1 11.5h8v8L1 18.4zm9.5 0H21V21l-10.5-1.4z" />
+                  </svg>
+                  Coming soon
+                </button>
+              )}
               <Link className="inline-flex gap-2 items-center" href="/pets">
                 Meet the pets <ArrowDown size={18} />
               </Link>
