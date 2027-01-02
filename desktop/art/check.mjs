@@ -86,6 +86,11 @@ for (const clip of animations) {
         );
       }
     }
+    if (i === 0 || i === 120 || i === frames) {
+      const glasses = scene.getObjectByName("ReadingFrames");
+      assert.equal(glasses.parent.name, "Head");
+      assert.equal(glasses.scale.x, clip.name === "study" && i > 0 ? 1 : 0);
+    }
     if (clip.name === "walk") {
       for (const fore of [false, true])
         for (const side of ["L", "R"]) {
@@ -108,7 +113,7 @@ for (const clip of animations) {
   const seam = Math.max(...capture().map((n, i) => Math.abs(n - first[i])));
   console.log(clip.name, "contact", error.toFixed(6), "seam", seam.toFixed(5));
   if (
-    !["sit", "sleep", "wake", "tail_hug", "belly_up", "sitting_nap"].includes(
+    !["sit", "study", "sleep", "wake", "tail_hug", "belly_up", "sitting_nap"].includes(
       clip.name,
     )
   )

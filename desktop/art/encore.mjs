@@ -7,6 +7,8 @@ import { curl } from "./rest.mjs";
 // Positions are in skeleton space. Bake these performances at export, never
 // transform a rendered portrait or rename an unrelated animation at runtime.
 export const lengths = {
+  wave: 3.1,
+  study: 5,
   pillow_fort: 7.2,
   balloon_leaf: 8,
   chai_stall: 7.5,
@@ -54,6 +56,8 @@ export function encore(b, name, t, plant) {
   const sulk = name === "sulky" ? w : 0,
     trick = name === "mischievous" ? w : 0;
   const wow = name === "amazed" ? beat(0.15, 0.55, 2.35) : 0;
+  const goodbye = name === "wave" ? w : 0;
+  const reading = name === "study" ? ease(0.1, 1.36) : 0;
   const bounce = air ? beat(0.25, 0.73, 1.25) + beat(6.42, 6.85, 7.45) : 0;
   const collapse = fort ? beat(3.9, 4.48, 6.35) : 0;
   const wobble = dizzy ? Math.sin(t * 10) * w * (1 - u) : 0;
@@ -62,7 +66,13 @@ export function encore(b, name, t, plant) {
   const lean = tea
     ? 0.42 * beat(1.3, 2.5, 3.55) + 0.26 * beat(4.05, 4.6, 5.15)
     : 0;
-  const sitDown = nap ? ease(0.12, 1.82) : sit ? w : belly ? ease(0.1, 1.4) : 0;
+  const sitDown = nap
+    ? ease(0.12, 1.82)
+    : sit
+      ? w
+      : belly
+        ? ease(0.1, 1.4)
+        : reading;
   const crouch =
     0.22 * bounce +
     0.35 * collapse +
@@ -84,6 +94,17 @@ export function encore(b, name, t, plant) {
     0.21 * shy + 0.27 * wobble + 0.1 * flurry,
   );
   b.Jaw.rotation.x = 0.24 * wow + 0.2 * laugh + 0.16 * catchIt;
+  if (goodbye) {
+    b.Spine.rotation.z = 0.13 * goodbye;
+    b.Head.rotation.z = -0.21 * goodbye;
+    b.Head.rotation.x = 0.1 * beat(1.95, 2.34, 2.82);
+    b.Chest.scale.y += 0.03 * goodbye * Math.sin(9 * t);
+  }
+  if (reading) {
+    b.Head.rotation.x = 0.22 * reading - 0.18 * beat(0.3, 0.72, 1.46);
+    b.Head.rotation.y = 0.13 * reading * Math.sin(3.7 * t);
+    b.Spine.rotation.x = 0.07 * reading;
+  }
   if (fort) {
     b.Head.rotation.y = 0.4 * w * Math.sin(3.2 * t);
     b.Head.rotation.x = 0.18 * collapse - 0.29 * beat(2.62, 3.76, 4.32);
@@ -154,6 +175,17 @@ export function encore(b, name, t, plant) {
     arm.rotation.set(-raise - 0.42 * roll * Number(belly), 0, d * spread);
     elbow.rotation.x = -0.64 * shy - 0.35 * trick - 0.24 * sulk - 0.17 * laugh;
     hand.rotation.z = d * (0.26 * raise + 0.42 * flurry + 0.24 * laugh);
+    if (goodbye && d > 0) {
+      arm.rotation.set(-0.58 * goodbye, 0, 1.94 * goodbye);
+      elbow.rotation.z = goodbye * (0.74 + 0.49 * Math.sin(9 * t));
+      hand.rotation.z = 0.39 * goodbye * Math.sin(9 * t - 0.92);
+    }
+    if (reading) {
+      const fit = beat(0.14, 0.92, 1.75);
+      arm.rotation.x = -1.42 * fit - 0.53 * reading;
+      elbow.rotation.x = -0.65 * fit - 0.5 * reading;
+      hand.rotation.z = d * 0.35 * fit;
+    }
     b["Ear_" + s].rotation.z =
       d *
       (0.15 * wow -
@@ -164,7 +196,7 @@ export function encore(b, name, t, plant) {
         0.14 * flurry);
     if (dizzy) b["Eye_" + s].rotation.z = Math.PI * 6 * u;
     if (nap || belly) b["Eyelid_" + s].scale.y = 1 - 0.96 * nod;
-    if (climb || shake || sit || belly || air) {
+    if (climb || shake || sit || belly || air || reading) {
       const leg = b["UpperLeg_" + s],
         knee = b["LowerLeg_" + s];
       const swing = shake

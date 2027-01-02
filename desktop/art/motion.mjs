@@ -209,6 +209,25 @@ export function animate(bones) {
         k === "quaternion" ? T.QuaternionKeyframeTrack : T.VectorKeyframeTrack;
       tracks.push(new Track(path, times, v).optimize());
     }
+    if (name === "study") {
+      tracks.push(
+        new T.VectorKeyframeTrack(
+          "ReadingFrames.scale",
+          [0, 0.4, 0.84, 1.04, seconds],
+          [0, 0, 1.04, 1, 1].flatMap((n) => [n, n, n]),
+        ),
+      );
+      tracks.push(
+        new T.VectorKeyframeTrack(
+          "ReadingFrames.position",
+          [0, 0.41, 0.89, 1.04, seconds],
+          [
+            0, -0.61, 1.22, 0, -0.61, 1.22, 0, -0.09, 1.11, 0, -0.118, 1.079, 0,
+            -0.118, 1.079,
+          ],
+        ),
+      );
+    }
     if (name === "wobble") {
       for (const [side] of sides) {
         const size = [0, 0, 1.1, 1, 1, 0.72, 0, 0];

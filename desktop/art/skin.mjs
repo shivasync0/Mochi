@@ -235,5 +235,36 @@ export function skin() {
     spiral.scale.setScalar(0);
     bones["Eye_" + s].add(spiral);
   }
+  // Rigid frames sit just forward of the real irises on the head joint.
+  const glasses = new T.Group();
+  glasses.name = "ReadingFrames";
+  const acetate = new T.MeshStandardMaterial({
+    color: 0x203945,
+    roughness: 0.27,
+    metalness: 0.18,
+  });
+  for (const [, d] of sides) {
+    const rim = new T.Mesh(new T.TorusGeometry(0.335, 0.036, 8, 36), acetate);
+    rim.position.set(d * 0.478, 0, 0);
+    glasses.add(rim);
+    const arm = new T.Mesh(
+      new T.CylinderGeometry(0.03, 0.03, 0.68, 8),
+      acetate,
+    );
+    arm.rotation.x = Math.PI / 2;
+    arm.position.set(d * 0.81, 0.035, -0.34);
+    glasses.add(arm);
+  }
+  const bridge = new T.CatmullRomCurve3([
+    new V(-0.15, 0.015, 0),
+    new V(0, 0.08, 0.04),
+    new V(0.15, 0.015, 0),
+  ]);
+  glasses.add(
+    new T.Mesh(new T.TubeGeometry(bridge, 12, 0.033, 8, false), acetate),
+  );
+  glasses.position.set(0, -0.118, 1.079);
+  glasses.scale.setScalar(0);
+  bones.Head.add(glasses);
   return { rig, bones };
 }
