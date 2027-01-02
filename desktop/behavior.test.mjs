@@ -150,6 +150,8 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
   mockIPC((cmd, args) => {
     const position = { x: 0, y: 0 },
       size = { width: 1920, height: 1080 };
+    if (cmd.endsWith("available_monitors")) return [];
+    if (cmd.endsWith("primary_monitor")) return null;
     if (cmd.endsWith("current_monitor"))
       return { position, size, scaleFactor: 1, workArea: { position, size } };
     if (cmd.endsWith("outer_size")) return { width: 340, height: 340 };
@@ -162,10 +164,12 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
   });
   let timer;
   const prefs = { locked: false, parked: false, monitor: "" };
+  const { progress } = await import("./src/progress.ts");
   await roam(
     canvas,
     stage,
     68,
+    "mochi",
     controller.signal,
     (value) => (timer = value),
     prefs,
@@ -189,6 +193,7 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
   tick();
   tick();
   assert.equal(timer.text, "Break 5:00");
+  assert.equal(progress.read("mochi").xp, 30);
   assert.deepEqual(events, ["sit", "doze", "dance"]);
   assert.deepEqual(native.slice(2), [
     ["set_ignore_cursor_events", false],
@@ -204,6 +209,7 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
   now = 55 * minute;
   tick();
   assert.equal(timer, null);
+  assert.equal(progress.read("mochi").xp, 60);
   key("w");
   assert.equal(events.at(-1), "walk");
   const command = (detail) =>
@@ -294,4 +300,109 @@ test("the exported face blends in a quarter second, with independent lids and ra
   assert.equal(moodFor("idle", 2.5, "dance"), "Proud");
   assert.equal(moodFor("idle", 1.1, "sneeze"), "Surprised");
   release(pet);
+});
+
+test("a captured drag shakes, wobbles on landing, escalates, and resets after a gentle stroke", async (t) => {
+  const { mockWindows, mockIPC, clearMocks } =
+    await import("@tauri-apps/api/mocks");
+  const { roam } = await import("./src/roam.ts");
+  const { context } = await import("./src/presence.ts");
+  const ctl = new AbortController(),
+    calls = [];
+  let now = 1000;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(Date, "now", () => now);
+  globalThis.window = Object.assign(new EventTarget(), {
+    setInterval: () => 0,
+    setTimeout,
+  });
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.requestAnimationFrame = (f) => {
+    f(now + 16);
+    return 1;
+  };
+  t.after(() => {
+    ctl.abort();
+    clearMocks();
+    delete globalThis.window;
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+    context.quiet = false;
+  });
+  mockWindows("main");
+  mockIPC((cmd) => {
+    const position = { x: 0, y: 0 },
+      size = { width: 1440, height: 900 };
+    if (cmd.endsWith("available_monitors")) return [];
+    if (cmd.endsWith("primary_monitor")) return null;
+    if (cmd.endsWith("current_monitor"))
+      return { position, size, scaleFactor: 1, workArea: { position, size } };
+    if (cmd.endsWith("outer_position")) return position;
+    if (cmd.endsWith("outer_size")) return { width: 208, height: 181 };
+  });
+  const stage = {
+    carry() {},
+    land() {
+      calls.push("land");
+    },
+    clip: (id, mood) => calls.push([id, mood]),
+    faceFront() {},
+    perform: (id) => calls.push(id),
+    clipDuration: () => 2.4,
+  };
+  const canvas = Object.assign(new EventTarget(), {
+    clientWidth: 208,
+    clientHeight: 181,
+    hasPointerCapture: () => true,
+  });
+  await roam(canvas, stage, 68, "mochi", ctl.signal, () => {});
+  function emit(type, x, buttons = 1) {
+    now += 72;
+    canvas.dispatchEvent(
+      Object.assign(new Event(type), {
+        button: 0,
+        buttons,
+        screenX: x,
+        screenY: 500,
+        offsetX: 107,
+        offsetY: 66,
+        movementX: 15,
+        movementY: 0,
+      }),
+    );
+  }
+  function drag(xs) {
+    calls.length = 0;
+    emit("pointerdown", 500);
+    xs.forEach((x) => emit("pointermove", x));
+    emit("pointerup", xs.at(-1), 0);
+    emit("lostpointercapture", 0, 0);
+  }
+  function finish() {
+    now += 2300;
+    t.mock.timers.tick(2300);
+  }
+  const rapid = [552, 445, 556, 449];
+  drag([520, 555, 600, 635, 600]);
+  assert.deepEqual(calls, ["land"]);
+  for (let i = 0; i < 3; i++) {
+    drag(rapid);
+    assert.deepEqual(calls, [
+      ["flail", i === 0 ? "Giggling" : "Amazed"],
+      "land",
+      ["wobble", "Dizzy"],
+    ]);
+    finish();
+    assert.deepEqual(calls.at(-1), i === 2 ? ["sulky", "Sulky"] : "pout");
+  }
+  for (let i = 0; i < 12; i++) emit("pointermove", 500, 0);
+  assert.equal(calls.at(-1), "cuddle");
+  drag(rapid);
+  assert.deepEqual(calls[0], ["flail", "Giggling"]);
+  context.quiet = true;
+  window.dispatchEvent(new Event("mochi-presence"));
+  finish();
+  drag(rapid);
+  assert.deepEqual(calls, ["land"]);
 });

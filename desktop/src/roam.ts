@@ -160,6 +160,7 @@ export async function roam(
   );
   const detector = shakeDetector();
   let shaken = 0,
+    bubbleUntil = 0,
     notice = "",
     lastTick = Date.now(),
     testUntil = 0;
@@ -368,7 +369,7 @@ export async function roam(
       if (state && !sensitive()) {
         const line = result.leveled
           ? "Level " + result.level + "!  +" + reward + " XP"
-          : "+" + reward + " XP · " + result.streak + " day streak";
+          : "+" + reward + " XP · " + result.streak + "-day streak";
         show.show("reward", line);
         show.after(4400, () => show.stop());
       }
@@ -454,7 +455,10 @@ export async function roam(
         setNotice("");
         show.pause();
         shaken = 0;
-        if (!holding && !falling && !sleeping && !working) stage.faceFront();
+        if (holding) {
+          stage.faceFront();
+          stage.carry(0);
+        } else if (!falling && !sleeping && !working) stage.faceFront();
       } else plan();
     }
     if (activity !== settings.activity) {
@@ -503,6 +507,7 @@ export async function roam(
     if (working || sensitive()) return;
     const { line, level } = attitude.shake(Date.now());
     shaken = level;
+    bubbleUntil = performance.now() + (level === 1 ? 1450 : 2250);
     stage.clip("flail", level === 1 ? "Giggling" : "Amazed");
     show.show("shake", line, level);
     sound(level === 1 ? "squeak" : "boing");
@@ -514,11 +519,17 @@ export async function roam(
       plan();
       return;
     }
-    show.stop(false);
-    show.start("Dizzy");
+    // Releasing right after a reversal must not erase the punchline.
+    const remaining = bubbleUntil - performance.now();
+    if (!show.start("Dizzy", 0, remaining > 0)) {
+      show.after(Math.max(0, remaining), () => show.stop());
+      plan();
+      return;
+    }
+    if (remaining > 0) show.after(remaining, show.clearScene);
     show.after(2270, () => {
       show.stop();
-      if (tier >= 3) show.start("Sulky");
+      if (tier >= 3 && available(stage, "Sulky")) show.start("Sulky");
       else {
         stage.perform("pout");
         show.after(3000, () => stage.faceFront());

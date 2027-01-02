@@ -414,7 +414,7 @@ export default function App() {
               <span>
                 {stats.xp}/{stats.threshold} XP
               </span>
-              <span>{stats.streak} day streak</span>
+              <span>{stats.streak}-day streak</span>
             </div>
             {!stats.saved && (
               <small role="status">

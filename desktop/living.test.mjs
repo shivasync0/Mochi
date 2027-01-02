@@ -110,6 +110,7 @@ test("ordinary drags, jitter and a single correction do not trigger a shake", ()
   assert.equal(trace([35, 70, 105, 140, 200, 120]), false);
   assert.equal(trace([2, -3, 4, -8, 4, -19]), false);
   assert.equal(trace(series, 460), false);
+  assert.equal(trace(series, 200), false);
   assert.ok(trace(series));
   const vertical = shakeDetector();
   vertical.reset(0, 0, 0);
@@ -119,14 +120,17 @@ test("shake responses escalate and petting restores trust", () => {
   const a = temper(() => 0.42);
   assert.equal(a.shake(0).level, 1);
   assert.equal(a.shake(100).level, 2);
+  const firstSeven = new Set();
   let previous = "";
   for (let i = 0; i < 50; i++) {
     const { level, line } = a.shake(200 * i + 200);
     assert.equal(level, 3);
     assert.ok(complaints.includes(line));
     assert.notEqual(previous, line);
+    if (i < 7) firstSeven.add(line);
     previous = line;
   }
+  assert.equal(firstSeven.size, 7);
   a.forgive();
   assert.equal(a.shake(11000).level, 1);
 });
@@ -308,4 +312,44 @@ test("bad or unavailable storage leaves focus rewards usable in memory", () => {
   }));
   assert.equal(app.finish("mochi").saved, false);
   assert.equal(app.read("mochi").xp, 30);
+});
+
+test("overlay keeps complaints legible through the first part of a wobble and clears on interruption", async (t) => {
+  const { acts } = await import("./src/acts.ts");
+  globalThis.window = { setTimeout };
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.cancelAnimationFrame;
+  });
+  let seen;
+  const scene = acts(
+    {
+      clipDuration: () => 2.4,
+      clip: (id, mood) => (seen = [id, mood]),
+      faceFront() {},
+    },
+    () => ({ height: 181, dpi: 1 }),
+    () => {},
+    new AbortController().signal,
+  );
+  scene.show("shake", complaints[1], 2);
+  assert.ok(scene.start("Dizzy", 0, true));
+  assert.deepEqual(seen, ["wobble", "Dizzy"]);
+  assert.ok(scene.scene);
+  scene.clearScene();
+  assert.equal(scene.active, "Dizzy");
+  assert.equal(scene.scene, false);
+  scene.pause();
+  assert.equal(scene.active, "");
+});
+
+test("all packaged cues are one to two seconds long", () => {
+  for (const cue of ["squeak", "boing", "jingle"]) {
+    const wav = readFileSync("public/effects/" + cue + ".wav");
+    assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+    const seconds =
+      wav.readUInt32LE(wav.indexOf("data") + 4) / wav.readUInt32LE(28);
+    assert.ok(seconds >= 1 && seconds <= 2, cue);
+  }
 });

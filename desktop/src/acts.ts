@@ -102,15 +102,18 @@ export function acts(
     }, ms);
     timers.add(id);
   }
-  function stop(home = true) {
+  function clearScene() {
+    if (scene) scenery(null);
+    scene = false;
+  }
+  function stop(home = true, keepBubble = false) {
     cancelAnimationFrame(frame);
     for (const timeout of timers) clearTimeout(timeout);
     timers.clear();
-    if (scene) scenery(null);
+    if (!keepBubble) clearScene();
     if (original && home) move(original.x, original.floor);
     if (active) stage.faceFront();
     active = "";
-    scene = false;
     original = undefined;
   }
   function show(kind: string, text?: string, level?: number) {
@@ -125,12 +128,12 @@ export function acts(
       height: Math.round(p.height / p.dpi / 1.41),
     });
   }
-  function start(id: string, offset = 0) {
+  function start(id: string, offset = 0, keepBubble = false) {
     if (!available(stage, id) || sensitive() || context.focus) return false;
     const p = position();
     const edge = id === "perch" ? edgePosition(p) : undefined;
     if (id === "perch" && !edge) return false;
-    stop();
+    stop(true, keepBubble);
     const clip = faceClip[id] || id;
     const mood = extraFaces.find((m) => m === id);
     const seconds = stage.clipDuration(clip);
@@ -225,6 +228,7 @@ export function acts(
   }
   return {
     start,
+    clearScene,
     pause,
     resume,
     stop,

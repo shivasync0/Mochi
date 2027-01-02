@@ -179,12 +179,13 @@ export function shakeDetector() {
     axis = 0,
     turns = 0,
     stamp = 0,
+    began = 0,
     cool = 0;
   function reset(px: number, py: number, t: number) {
     x = px;
     y = py;
     axis = turns = 0;
-    stamp = t;
+    stamp = began = t;
   }
   return {
     reset,
@@ -200,12 +201,20 @@ export function shakeDetector() {
       const direction =
         Math.sign(delta) * (Math.abs(dx) > Math.abs(dy) ? 1 : 2);
       if (direction === -axis) turns++;
-      else if (direction !== axis) turns = 0;
+      else if (direction !== axis) {
+        turns = 0;
+        began = stamp;
+      }
       x = px;
       y = py;
       axis = direction;
       stamp = t;
       if (turns < 3) return false;
+      // Four slow, deliberate direction changes are ordinary positioning.
+      if (t - began > 680) {
+        reset(px, py, t);
+        return false;
+      }
       reset(px, py, t);
       cool = t + 420;
       return true;
@@ -213,7 +222,15 @@ export function shakeDetector() {
   };
 }
 export function temper(random = Math.random) {
-  const lines = variety(random);
+  let bag: string[] = [],
+    previous = "";
+  function nextLine() {
+    if (!bag.length) bag = [...complaints];
+    let pick = Math.floor(random() * bag.length);
+    if (bag[pick] === previous) pick = (pick + 1) % bag.length;
+    previous = bag.splice(pick, 1)[0];
+    return previous;
+  }
   let count = 0,
     last = -Infinity;
   return {
@@ -223,7 +240,7 @@ export function temper(random = Math.random) {
       count++;
       return {
         level: Math.min(count, 3),
-        line: count === 1 ? "Hee hee!" : lines.pick(complaints)!,
+        line: count === 1 ? "Hee hee!" : nextLine(),
       };
     },
     forgive() {
