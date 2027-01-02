@@ -40,9 +40,9 @@ export function WindowsSetup() {
           <li>
             <h3>Choose your pet</h3>
             <p>
-              Open {brand} from the Start menu. Pick a portrait and set
-              <b> Desktop height</b>. To bring Pip home, for example, click
-              <b> Choose Pip</b>.
+              Open {brand} from Start. Pick a portrait, set{" "}
+              <b>Desktop height</b> and confirm your choice. For Pip, click{" "}
+              <b>Choose Pip</b>.
             </p>
           </li>
           <li>

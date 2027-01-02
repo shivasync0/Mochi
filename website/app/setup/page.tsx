@@ -12,6 +12,7 @@ import { brand } from "../brand";
 import { windowsDownload } from "../installer";
 import { WindowsSetup } from "./Windows";
 import { Help } from "./Help";
+import GuideArt from "./GuideArt";
 import "./setup.css";
 import "./help.css";
 
@@ -33,8 +34,8 @@ export default function SetupGuide() {
               Setup <em>guide</em>
             </h1>
             <p>
-              Get {brand} ready for Windows and help your pet settle in on your
-              desktop.
+              Install {brand} on Windows, choose a pet, and find quick fixes for
+              common setup issues.
             </p>
             <div className="setup-actions">
               {windowsDownload ? (
@@ -51,6 +52,7 @@ export default function SetupGuide() {
               </Link>
             </div>
           </div>
+          <GuideArt />
         </div>
         <div
           className="setup-jumps"
