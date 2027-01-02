@@ -19,7 +19,8 @@ export interface Companion {
     force: number,
     load?: number,
   ) => void;
-  play?(name: (typeof import("../pets/loader").clips)[number]): void;
+  play?(name: string): void;
+  clipDuration?(name: string): number;
   root: T.Group;
   update(seconds: number, wallDelta?: number, fatigue?: number): void;
 }
@@ -150,7 +151,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     vy = 0;
   const swingSpring = new Spring(66, 7),
     landing = new Spring(195, 18);
+  let extra = "";
   function play(name: Action) {
+    extra = "";
     if (!pet) return;
     pending = undefined;
     if (name !== "walk") walking = null;
@@ -237,6 +240,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     const available =
       !!desiredHeight &&
       !demo &&
+      !extra &&
       !moment &&
       !walking &&
       action === "idle" &&
@@ -380,7 +384,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       hop -
       (feeling?.hop ?? 0) -
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
-    shadow.visible = !(carrying && !gallery);
+    shadow.visible =
+      !(carrying && !gallery) &&
+      !["climb", "balloon_leaf", "perch"].includes(extra);
     renderer.render(scene, camera);
     afterPaint?.();
     face?.restore();
@@ -444,6 +450,19 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       resize();
     },
     play,
+    clipDuration: (name: string) => pet?.clipDuration?.(name) ?? 0,
+    clip(name: string, mood?: Mood) {
+      if (!pet?.clipDuration?.(name)) return false;
+      if (name !== "flail") {
+        yaw = 0;
+        play("idle");
+        jump = -1;
+      }
+      extra = name;
+      pet.play?.(name);
+      if (mood && face) demo = { mood, until: Infinity };
+      return true;
+    },
     land,
     perform,
     hasTail: () =>

@@ -11,7 +11,15 @@ export const moods = [
   "Surprised",
   "Proud",
 ] as const;
-export type Mood = (typeof moods)[number] | "Neutral";
+export type Mood =
+  | (typeof moods)[number]
+  | "Neutral"
+  | "Giggling"
+  | "Shy"
+  | "Dizzy"
+  | "Mischievous"
+  | "Amazed"
+  | "Sulky";
 const shapes = [
   "blink_left",
   "blink_right",
@@ -44,6 +52,55 @@ type Pose = Partial<
 >;
 const poses: Record<Mood, Pose> = {
   Neutral: {},
+  Giggling: {
+    eyes_happy: 1,
+    mouth_open: 0.55,
+    mouth_smile: 0.9,
+    cheeks_puff: 0.38,
+    earL: -0.17,
+    earR: 0.17,
+  },
+  Shy: {
+    blink_left: 0.44,
+    blink_right: 0.44,
+    brows_sad: 0.53,
+    mouth_smile: 0.43,
+    cheeks_puff: 0.62,
+    turn: -0.19,
+  },
+  Dizzy: {
+    eyes_wide: 1,
+    brows_up: 0.66,
+    mouth_open: 0.76,
+    jaw: 0.09,
+    earL: 0.25,
+    earR: -0.18,
+  },
+  Mischievous: {
+    blink_left: 0.88,
+    blink_right: 0.13,
+    mouth_smile: 0.97,
+    brows_up: 0.37,
+    earR: 0.24,
+    earL: 0.14,
+  },
+  Amazed: {
+    eyes_wide: 1,
+    brows_up: 1,
+    mouth_open: 0.94,
+    earL: -0.35,
+    earR: 0.35,
+  },
+  Sulky: {
+    pout: 1,
+    cheeks_puff: 1,
+    mouth_frown: 0.72,
+    brows_sad: 0.7,
+    blink_right: 0.27,
+    blink_left: 0.27,
+    earL: 0.28,
+    earR: -0.28,
+  },
   Happy: {
     eyes_happy: 1,
     mouth_smile: 1,

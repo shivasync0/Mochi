@@ -88,7 +88,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   const bed = actions.get("sleep"),
     wake = actions.get("wake");
   let waking = false;
-  function play(name: (typeof clips)[number]) {
+  function play(name: string) {
     const wakingUp =
       name === "idle" && bed && current === bed && bed.paused && wake;
     const action = wakingUp || actions.get(name);
@@ -101,7 +101,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
       return;
     }
     const hold =
-      waking || ["sleep", "sit", "jump", "happy", "sad"].includes(name);
+      waking || !["idle", "walk", "picked_up", "flail"].includes(name);
     action.clampWhenFinished = hold;
     action.setLoop(hold ? T.LoopOnce : T.LoopRepeat, hold ? 1 : Infinity);
     current?.fadeOut(0.25);
@@ -112,6 +112,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   return {
     root,
     play,
+    clipDuration: (name: string) => actions.get(name)?.getClip().duration ?? 0,
     update(t, wallDelta) {
       tracking.restore();
       const delta = Math.max(0, t - last);

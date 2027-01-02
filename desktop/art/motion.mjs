@@ -1,3 +1,4 @@
+import { lengths, encore } from "./encore.mjs";
 import { bedtime } from "./rest.mjs";
 import { walk as stridePose } from "./walk.mjs";
 import * as T from "three";
@@ -51,10 +52,12 @@ export const duration = {
   picked_up: 2.4,
   happy: 2,
   sad: 2.5,
+  ...lengths,
 };
 function pose(b, name, t) {
   const u = t / duration[name],
     wave = tau * u;
+  if (Object.hasOwn(lengths, name)) return encore(b, name, t, plant);
   if (name === "walk") return stridePose(b, u);
   const lift = name === "picked_up",
     jump = name === "jump";
@@ -171,7 +174,10 @@ export function animate(bones) {
     b.scale.clone(),
   ]);
   const clips = Object.entries(duration).map(([name, seconds]) => {
-    const count = Math.round(seconds * (name === "walk" ? 60 : 30)),
+    const count = Math.round(
+        seconds *
+          (name === "walk" ? 60 : Object.hasOwn(lengths, name) ? 20 : 30),
+      ),
       times = [],
       channels = new Map();
     for (let i = 0; i <= count; i++) {

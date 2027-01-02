@@ -6,7 +6,7 @@ const smooth = (x, a, b) => T.MathUtils.smoothstep(x, a, b);
 const pulse = (x, a, b, c) => smooth(x, a, b) * (1 - smooth(x, b, c));
 
 // Give each segment a world orientation along a flat curl around the forepaws.
-function curl(b) {
+export function curl(b) {
   b.Hips.position.set(-0.17, 0.635, -0.25);
   b.Spine.rotation.x = 0.5;
   b.Chest.rotation.x = 0.36;
