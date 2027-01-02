@@ -1,14 +1,19 @@
-# Local test builds only. No certificate trust changes and no uploads.
-param([switch]$PrepareOnly,[switch]$TestOnly,[switch]$VerifyOnly)
+# Build locally. Publishing is separate and no certificate trust is changed.
+param([switch]$PrepareOnly,[switch]$TestOnly,[switch]$VerifyOnly,[switch]$Beta)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/run.ps1" -EnvironmentOnly
 $keys=Join-Path $env:LOCALAPPDATA 'MochiBuild/test-signing'
 $out=Join-Path $PSScriptRoot 'src-tauri/target/test-distribution'
+if ($Beta) {
+ $keys=Join-Path $env:LOCALAPPDATA 'MochiBuild/beta-signing'
+ $out=Join-Path $PSScriptRoot 'src-tauri/target/beta-distribution'
+}
 New-Item -ItemType Directory -Force $keys,$out | Out-Null
 $cli=Join-Path $PSScriptRoot 'node_modules/@tauri-apps/cli/tauri.js'
 function Get-MochiTestKey([string]$name){
  $path=Join-Path $keys "$name.key"
  if(!(Test-Path -LiteralPath $path)){
+    if($Beta){throw "Missing beta signing key for $name. Restore the original signing key before building."}
     node $cli signer generate --ci -w $path | Out-Null
     if($LASTEXITCODE){throw "Key generation failed for $name"}
  }
@@ -37,6 +42,11 @@ if(!$cert){
 }
 $sign=(Get-Command signtool.exe -ErrorAction Stop).Source
 $root='https://github.com/shivasync0/Mochi/releases/latest/download'
+if($Beta){
+ $root='https://github.com/shivasync0/Mochi/releases/download/windows-beta'
+ $pin=(Get-Content -Raw "$PSScriptRoot/beta-updater.pub").Trim()
+ if((Get-Content -Raw "$updates.pub").Trim() -cne $pin){throw 'Unexpected beta updater identity'}
+}
 $config=@{
  plugins=@{updater=@{endpoints=@("$root/latest.json");pubkey=(Get-Content -Raw "$updates.pub").Trim();requireSignedVersion=$true;windows=@{installMode='passive'}}}
  bundle=@{active=$true;targets=@('nsis');createUpdaterArtifacts=$true;windows=@{signCommand=@{cmd=$sign;args=@('sign','/fd','SHA256','/sha1',$cert.Thumbprint,'%1')}}}

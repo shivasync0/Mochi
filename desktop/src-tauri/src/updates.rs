@@ -15,16 +15,13 @@ pub async fn check_update(
     if option_env!("MOCHI_UPDATE_ENABLED") != Some("1") {
         return Ok("disabled".into());
     }
+    // The endpoint and verification key are paired in the embedded Tauri
+    // configuration. Do not override the beta feed with the stable pack URL.
     let check = app
         .updater_builder()
         .configure_client(source::restrict)
         .timeout(Duration::from_secs(90))
-        .endpoints(vec![
-            format!("{}/latest.json", source::ROOT)
-                .parse()
-                .map_err(|_| "Bad endpoint")?,
-        ])
-        .and_then(|b| b.build())
+        .build()
         .map_err(|e| e.to_string())?;
     let Some(update) = check.check().await.map_err(|e| e.to_string())? else {
         return Ok("current".into());

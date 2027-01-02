@@ -16,6 +16,17 @@ fn main() {
             .expect("test-distribution directory"),
     );
     let config = json(dir.join("local-config.json"));
+    if dir.ends_with("beta-distribution") {
+        assert_eq!(
+            config["plugins"]["updater"]["endpoints"][0],
+            "https://github.com/shivasync0/Mochi/releases/download/windows-beta/latest.json"
+        );
+        assert_eq!(
+            config["plugins"]["updater"]["pubkey"],
+            include_str!("../../beta-updater.pub").trim()
+        );
+        assert_eq!(config["plugins"]["updater"]["requireSignedVersion"], true);
+    }
     let feed = json(dir.join("latest.json"));
     let key = PublicKey::decode(&decode(
         config["plugins"]["updater"]["pubkey"].as_str().unwrap(),
