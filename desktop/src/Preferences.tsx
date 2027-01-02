@@ -39,6 +39,9 @@ export function Preferences({
               ...big,
               ...rests,
               ...extraFaces,
+              "walk",
+              "sniff",
+              "survey",
               "happy",
               "jump",
               "shake",
@@ -49,7 +52,7 @@ export function Preferences({
                 onClick={() => tryAction(id)}
                 disabled={!available(id)}
               >
-                {id.replace(/_/g, " ")}
+                {id === "dizzy" ? "tail chase" : id.replace(/_/g, " ")}
               </button>
             ))}
           </div>

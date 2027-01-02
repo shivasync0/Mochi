@@ -230,7 +230,8 @@ export default function App() {
     } catch {
       setWarning(true);
     }
-    sound("finish");
+    // Leave the sound cooldown free for the rehearsed scene.
+    if (!audition.next) sound("finish");
     setDraft(chosenHeight);
     setHeight(chosenHeight);
     setSaved(i);
