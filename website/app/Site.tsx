@@ -81,6 +81,7 @@ function Header({ dark, toggle }: { dark: boolean; toggle: () => void }) {
             ["/features", "Features"],
             ["/pets", "Pets"],
             ["/how-it-works", "How it works"],
+            ["/setup", "Setup guide"],
           ].map(([href, title]) => (
             <Link
               key={href}

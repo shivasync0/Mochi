@@ -491,6 +491,11 @@ body:has(dialog[open]) {
   text-align: center;
   margin-top: 10px;
 }
+.setupHelp {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .getWindows {
   display: block;
   margin: 9px auto 0;

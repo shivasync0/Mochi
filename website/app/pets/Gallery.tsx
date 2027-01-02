@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { preferPortrait } from "../previewMode";
 import { windowsDownload } from "../installer";
 import type { Mood } from "../../generated/engine/face";
@@ -352,7 +353,12 @@ function Viewer({
         <div className="launchInfo" aria-live="polite">
           {launch ? (
             <>
-              <span>Didn't open? You'll need Mochi for Windows.</span>
+              <span>
+                Didn’t open?{" "}
+                <Link className="setupHelp" href="/setup#troubleshooting">
+                  Check the Windows setup guide
+                </Link>
+              </span>
               {windowsDownload ? (
                 <a className="getWindows" href={windowsDownload}>
                   Download for Windows
