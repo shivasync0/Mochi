@@ -10,10 +10,30 @@ fn align(main: &WebviewWindow, layer: &WebviewWindow) -> tauri::Result<()> {
     let p = main.outer_position()?;
     let a = main.inner_size()?;
     let b = layer.inner_size()?;
-    layer.set_position(PhysicalPosition::new(
-        p.x + (a.width as i32 - b.width as i32) / 2,
-        p.y + a.height as i32 - b.height as i32,
-    ))
+    let mut x = p.x + (a.width as i32 - b.width as i32) / 2;
+    let mut y = p.y + a.height as i32 - b.height as i32;
+    let speech = main.state::<Layer>().0.lock().ok().is_some_and(|s| {
+        s.as_ref()
+            .and_then(|v| v.get("text"))
+            .is_some_and(|text| text.is_string())
+    });
+    // Keep complaints readable even while dragging through a corner.
+    // Prop placement remains locked to the paw, independent of this offset.
+    if speech {
+        if let Some(monitor) = main.current_monitor()? {
+            let area = monitor.work_area();
+            let dpi = monitor.scale_factor();
+            let center = b.width as i32 / 2;
+            let half = ((135.0 * dpi).ceil() as i32).min(area.size.width as i32 / 2);
+            let left = area.position.x;
+            x = (x + center).clamp(left + half, left + area.size.width as i32 - half) - center;
+            let clearance = (120.0 * dpi).ceil() as i32;
+            if p.y < area.position.y + clearance {
+                y += a.height as i32 + clearance;
+            }
+        }
+    }
+    layer.set_position(PhysicalPosition::new(x, y))
 }
 pub fn follow(main: &tauri::Window, event: &tauri::WindowEvent) {
     if main.label() != "main" {
