@@ -98,6 +98,20 @@ test("break clock counts active time, holds due reminders, snoozes, rotates and 
   now += 30 * minute;
   assert.equal(tick(), null);
 });
+test("previews and timed reminders share a rotation across restarts without losing active minutes", () => {
+  let saved;
+  const clock = breakClock(-1, (index) => (saved = index));
+  for (let second = 0; second < 600; second++)
+    assert.equal(clock.tick(second * 1000, 0, 10, false), null);
+  assert.equal(clock.nextLine(), reminders[0]);
+  assert.equal(clock.tick(600000, 0, 10, false), reminders[1]);
+  assert.equal(saved, 1);
+  const reopened = breakClock(saved);
+  for (const line of [...reminders.slice(2), reminders[0]])
+    assert.equal(reopened.nextLine(), line);
+  assert.equal(breakClock(NaN).nextLine(), reminders[0]);
+});
+
 test("ordinary drags, jitter and a single correction do not trigger a shake", () => {
   const sensor = shakeDetector();
   function trace(positions, dt = 80, vertical = false) {

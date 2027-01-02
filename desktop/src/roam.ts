@@ -16,15 +16,27 @@ import {
   shakeDetector,
   temper,
   variety,
-  reminders,
 } from "./living.ts";
 import { hideAt } from "./flight.ts";
 import { acts, available, moving, edgePosition } from "./acts.ts";
 import { progress, reward } from "./progress.ts";
 
+const reminderKey = "mochi.last-reminder.1";
+function desktopClock() {
+  let last = -1;
+  try {
+    last = Number(localStorage.getItem(reminderKey) ?? -1);
+  } catch {}
+  return breakClock(last, (index) => {
+    try {
+      localStorage.setItem(reminderKey, String(index));
+    } catch {}
+  });
+}
+
 const history = agenda(),
   sleepOrder = variety(),
-  clock = breakClock(),
+  clock = desktopClock(),
   attitude = temper();
 import {
   currentMonitor,
@@ -261,8 +273,10 @@ export async function roam(
       return;
     }
     if (id === "reminder") {
+      clearTimeout(schedule);
       testUntil = Date.now() + 10000;
-      setNotice(reminders[0]);
+      setNotice(clock.nextLine());
+      sound("squeak");
       return;
     }
     if (id === "shake") {
@@ -471,7 +485,8 @@ export async function roam(
       }
       if (id === "screens" || id.startsWith("screen-")) void relocate();
       if (id === "done" || id === "later") {
-        clock.answer(id === "later");
+        // Trying a bubble must not erase real work time. Later is an explicit snooze.
+        if (!testUntil || id === "later") clock.answer(id === "later");
         testUntil = 0;
         setNotice("");
         plan();
@@ -542,8 +557,15 @@ export async function roam(
       prefs.locked ||
       !!show.active ||
       (!notice && show.scene);
-    const line = clock.tick(now, context.idle_ms, settings.interval, hold);
-    if (!hold && testUntil > now) return;
+    const previewing = testUntil > now;
+    const line = clock.tick(
+      now,
+      context.idle_ms,
+      settings.interval,
+      hold || previewing,
+    );
+    if (!hold && previewing) return;
+    testUntil = 0;
     const before = notice;
     setNotice(line || "");
     if (notice && !before) {
@@ -639,6 +661,7 @@ export async function roam(
     "pointerdown",
     (e) => {
       if (e.button !== 0 || working) return;
+      testUntil = 0;
       setNotice("");
       show.stop(false);
       shaken = 0;

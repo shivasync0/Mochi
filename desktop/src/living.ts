@@ -137,12 +137,20 @@ export function agenda(random = Math.random) {
   };
 }
 
-export function breakClock() {
+export function breakClock(last = -1, remember = (_index: number) => {}) {
   let previous: number | undefined,
     elapsed = 0,
     snooze = 0,
     until = 0,
-    index = -1;
+    index =
+      Number.isInteger(last) && last >= 0 && last < reminders.length
+        ? last
+        : -1;
+  function nextLine() {
+    index = (index + 1) % reminders.length;
+    remember(index);
+    return reminders[index];
+  }
   function answer(later = false) {
     elapsed = 0;
     until = 0;
@@ -150,6 +158,7 @@ export function breakClock() {
   }
   return {
     answer,
+    nextLine,
     tick(now: number, idle: number, minutes: number, hold: boolean) {
       const delta = previous === undefined ? 0 : Math.max(0, now - previous);
       previous = now;
@@ -172,7 +181,7 @@ export function breakClock() {
       }
       if (!until && idle < 60_000 && elapsed >= (snooze || minutes * minute)) {
         until = now + 10000;
-        index = (index + 1) % reminders.length;
+        nextLine();
       }
       return until ? reminders[index] : null;
     },

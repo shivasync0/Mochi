@@ -368,6 +368,39 @@ test("Play hands off each moment, shake, sleep and focus to the desktop once", a
   }
 });
 
+test("reopening Play cycles through all seven desktop bubbles and Done clears each one", async (t) => {
+  const { roam } = await import("./src/roam.ts");
+  const { audition } = await import("./src/presence.ts");
+  const { reminders } = await import("./src/living.ts");
+  await mockDesktop(t);
+  const stage = { faceFront() {} };
+  const notices = [];
+  for (const line of [...reminders, reminders[0]]) {
+    const ctl = new AbortController();
+    try {
+      audition.next = "reminder";
+      await roam(
+        new EventTarget(),
+        stage,
+        68,
+        "mochi",
+        ctl.signal,
+        () => {},
+        undefined,
+        (text) => notices.push(text),
+      );
+      t.mock.timers.tick(360);
+      assert.equal(notices.at(-1), line);
+      window.dispatchEvent(
+        new CustomEvent("mochi-control", { detail: "done" }),
+      );
+      assert.equal(notices.at(-1), "");
+    } finally {
+      ctl.abort();
+    }
+  }
+});
+
 test("a captured drag shakes, wobbles on landing, escalates, and resets after a gentle stroke", async (t) => {
   const { roam } = await import("./src/roam.ts");
   const { context } = await import("./src/presence.ts");

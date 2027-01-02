@@ -149,9 +149,11 @@ export function PlayMenu({
       </div>
       <h2>Play with {name}</h2>
       <p role="status">
-        {quiet
-          ? "Play pauses during full screen and screen sharing."
-          : "Choose an action to play on your desktop."}
+        {settings.sharing
+          ? "End screen sharing mode in the tray to play."
+          : quiet
+            ? "Play pauses while Windows is in full screen or presentation mode."
+            : "Choose an action to play on your desktop."}
       </p>
       <div className="play-tabs" role="group" aria-label="Action groups">
         {visible.map((key) => (
@@ -186,7 +188,7 @@ export function PlayMenu({
           : actions.includes("perch") || actions.includes("window_hide_seek")
             ? "Window games need space above a floating window."
             : tab === "Rest"
-              ? "Click your pet to wake it, or press Z."
+              ? "Break reminder shows the next of seven messages for 10 seconds."
               : "Gently stroke your pet’s head to make up after a shake."}
       </p>
       <div className="play-start">
