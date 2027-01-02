@@ -15,6 +15,25 @@ export function start(
   gallery = false,
 ) {
   const view = mountScene(canvas, gallery);
+  let visible = true;
+  let lost = false;
+  let loaded = false;
+
+  // Three restores its GPU resources first. Keep the selected model in memory
+  // and use the existing portrait until it can draw again.
+  function onLost(event: Event) {
+    event.preventDefault();
+    lost = true;
+    view.visible(false);
+    ready(false);
+  }
+  function onRestored() {
+    lost = false;
+    view.visible(visible);
+    if (loaded) ready(true);
+  }
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
   const select = selection(
     (profile, signal) =>
       loadPet(profile, signal, async () => {
@@ -27,12 +46,13 @@ export function start(
       }),
     (pet) => {
       view.show(pet);
-      ready(!!pet);
+      loaded = !!pet;
+      ready(loaded && !lost);
     },
     () => ready(false),
   );
   function follow(e: PointerEvent) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || !visible || lost) return;
     const box = canvas.getBoundingClientRect();
     const clamp = (n: number) => Math.max(-1, Math.min(1, n));
     view.look(
@@ -44,7 +64,10 @@ export function start(
   return {
     select: (p?: Character) => select(p),
     play: view.play,
-    visible: view.visible,
+    visible(on: boolean) {
+      visible = on;
+      view.visible(on && !lost);
+    },
     rotate: view.rotate,
     carry: view.carry,
     drop: view.drop,
@@ -53,6 +76,8 @@ export function start(
     previewExpression: view.previewExpression,
     react: view.react,
     dispose() {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       window.removeEventListener("pointermove", follow);
       void select();
       view.dispose();
