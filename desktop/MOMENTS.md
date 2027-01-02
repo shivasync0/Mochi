@@ -1,12 +1,18 @@
 # Mochi performances and test guide
 
+## Try it in the browser
+
+From `desktop`, run `npm ci` once on a fresh checkout, then `npm run playroom`. Open [the local playroom](http://127.0.0.1:1426/?play) while the server is running. The playroom uses the same 128 px Mochi, clips, pointer handling, cooldown, volume and choreography as the desktop. Its boundaries are the page and the instruction card. Windows click-through, monitor handling, screen sharing and app window detection need the native build.
+
+Enable sound, try a regular drag and then shake quickly. **Try a shake** plays a complete shake without dragging. Try it three times, allowing the wobble to finish each time, then stroke the head and try again. Choose any of nine scenes in **Play a moment**. Start focus to check that the performance stops. Browser preferences stay in this browser.
+
 ## Try it on Windows
 
 From `desktop`, run `npm ci` on a fresh checkout and then `npm start`. Quit any older installed copy from the tray first. Windows allows one instance of the app. This project keeps the downloaded installer and development build separate.
 
 Select Mochi. In the chooser, use the sliders icon for Activity, break reminders, volume, mute and screen sharing mode. These choices save on this PC. The default is Normal activity, 30 active minutes and muted sound. Sound uses three original short recordings in `public/effects`. Only one can start in any five-second period.
 
-**Ctrl+Shift+D** opens Moment rehearsal while the pet or chooser has keyboard focus. If clicks are locked, use the tray to open Settings first. Choose a button to play that action on the desktop. Rehearsal uses the chosen character and size. The menu stays unavailable during a timer. Unsupported model actions are disabled. Rehearsal intentionally bypasses the random schedule. For Perch, leave a floating app window on the pet's display, with enough space above it.
+**Ctrl+Shift+D** opens Moment rehearsal while the pet or chooser has keyboard focus. If clicks are locked, use the tray to open Settings first. Choose a button to play that action on the desktop. Rehearsal uses the chosen character and size. The menu stays unavailable during a timer. Unsupported model actions are disabled. Rehearsal intentionally bypasses the random schedule. For Perch and window hide and seek, leave a floating app window on the pet's display, with enough space above it.
 
 ### Check at 128 px
 
@@ -14,9 +20,12 @@ Select Mochi. In the chooser, use the sliders icon for Activity, break reminders
 2. In rehearsal, try **pillow fort**, **balloon leaf** and **chai stall**. Watch for construction, collapse and recovery, then lift, pop and leaf landing, then pouring, an invisible sip and a returning cup. Try clicking through a prop to a window behind it. The props and speech live in a transparent, non-activating window that ignores pointer input.
 3. Press **F** halfway through a scene. The props should disappear. End focus with the tray. Watch for the interrupted clip and its props to resume together on the next activity. A completed focus session celebrates during the break. Big actions have higher odds during breaks. A signature becomes due after roughly 30–50 eligible minutes, with a five-minute head start during breaks. Time spent asleep, hidden or in presentation mode is excluded.
 4. Try **climb** and **perch**. Grab the pet partway up and let go. Check the fall and landing. Perch uses the top of an eligible window and stops when that edge is no longer available. **Z** alternates sleep and wake. The sleep style rotates. Try **juggle**, **catch leaf**, **dance**, **peek** and the expressions individually.
-5. Drag normally, including a small correction. No complaint should appear. Try a fast left-right-left-right movement of at least 30 logical pixels in each direction within 235 ms per stroke. Shake again within 30 seconds. Check the giggle, the rotating complaints, flailing limbs, wobble, turning eyes and pout. A third shake gives a longer sulk. Rub the pet gently to reset the sequence. Check mute and the five-second cooldown.
+5. Drag normally, including a small correction. No complaint should appear. Try a fast left-right-left-right movement of at least 30 logical pixels in each direction within 235 ms per stroke and 680 ms for all four. Shake again within 30 seconds. Check the giggle, the seven rotating complaints, flailing limbs, wobble, spinning gold irises and pout. A fast release should keep the bubble readable. Repeat at the top corners of the monitor. A third shake gives a longer sulk. Rub the pet gently to reset the sequence. Check mute and the five-second cooldown.
 6. Try **reminder**. Verify that Done dismisses it and that Later waits five active minutes. With no answer it ends after ten seconds. The clock counts recent input, stops counting after a minute of inactivity, and resets after five minutes away or a long suspend. It also pauses the display while clicks are locked. Set reminders to Off to disable automatic prompts.
 7. Start a full-screen application, then try the tray's **Screen sharing mode**. Verify no sound, new big action or reminder appears. The app uses the [Windows notification state](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ne-shellapi-query_user_notification_state), foreground window bounds, remote-session status and [time since input](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getlastinputinfo). Windows may not report a browser tab share or a third-party capture. Turn on screen sharing mode before those calls, or hide Mochi entirely. No keystrokes, window titles, screenshots or input history are saved.
+
+8. Complete a 25-minute focus session. Look for a reward bubble and open the chooser to see 30 XP added to that pet. A level takes 100 XP and any extra carries over. A canceled session earns nothing. Finishing a second session on the same local calendar day gives XP without increasing the daily streak. All pets share the streak. Missing a full calendar day resets it. Close and reopen to check these totals. Only XP totals, the last completion day and streak count are stored for progress.
+9. In rehearsal, select Doodle, Rain cloud and Ninja. Check the winking heart fades, the umbrella inverts and the ninja recovers. Check the paper plane and kite cross the chosen display in both directions. For window hide and seek, check that the hidden area lets you click the window. Move or minimize the supporting window during the clip.
 
 Run `npm test` for the behavior and asset tests and `npm run build` for TypeScript and Vite. Use `npm run rig` only when rebuilding the checked-in GLB from the artist source. This overwrites the bundled Mochi model.
 
@@ -38,7 +47,7 @@ The source file is [Mochi's model](../shared/characters/mochi/model.glb). These 
 
 ## Artist handoff
 
-The model now has **27 clips**. The 18 additions below are separate exported skeletal clips. The source performances are in [encore.mjs](art/encore.mjs). The matching [3D props](src/props.ts) are original runtime meshes. An artist replacing the model should retain the names and timings below. Use in-place animation for screen travel. Preserve the existing root, skeleton, shoulder and hip pivots and foot plane. The app drives desktop movement.
+The model now has **33 clips**. The 24 additions below are separate exported skeletal clips. The source performances are in [encore.mjs](art/encore.mjs) and [stories.mjs](art/stories.mjs). The matching [3D props](src/meshes.ts) are original runtime meshes. An artist replacing the model should retain the names and timings below. Use in-place animation for screen travel. Preserve the existing root, skeleton, shoulder and hip pivots and foot plane. The app drives desktop movement.
 
 | Added clip | Seconds | Animation and props |
 | --- | ---: | --- |
@@ -60,24 +69,24 @@ The app chooses an action at each eligible interval. These are the configured ch
 | --- | --- |
 | Small | The usual choice. One of ten actions including `walk`, `happy`, `jump`, `giggle`, `shy`, `mischievous`, `amazed` and `proud`. Sniff and looking around use the existing motion system. |
 | Big | A 3.5%, 10.5% or 18% chance per ordinary choice on Calm, Normal or Playful. During a break, those chances rise to 22%, 42% or 58%. The nine possibilities include `climb`, `perch`, `juggle` and `catch_leaf` alongside the existing chase, peek, tail chase, sneeze and dance. |
-| Signature | One of `pillow_fort`, `balloon_leaf` and `chai_stall` takes priority when due. First after 30–50 eligible minutes, then every 35–50 minutes. Breaks can bring it forward by five minutes. |
+| Signature | One of the nine eligible signature moments takes priority when due. First after 30–50 eligible minutes, then every 35–50 minutes. Breaks can bring it forward by five minutes. |
 | Nap | One of `sleep`, `belly_up`, `tail_hug` and `sitting_nap` per bedtime. Automatic bedtime now requires five minutes of computer inactivity. The original curl has its own `wake` clip. |
 | Shake | `flail` loops while shaken. `wobble` plays once on landing. At the third shake in a streak, `sulky` replaces the short pout. No random shakes. |
 | Other | `idle`, `sit`, `picked_up` and `sad` retain their contextual triggers in the audit. |
 
-The existing eleven morph targets cover the new expression blends. Keep `blink_left`, `blink_right`, `eyes_wide`, `eyes_happy`, `brows_up`, `brows_sad`, `mouth_smile`, `mouth_frown`, `mouth_open`, `pout` and `cheeks_puff`. No extra target is required for these performances. For a graphic spiral-eye look, supply separate spiral iris meshes parented to `Eye_L` and `Eye_R`. The current clip rotates the actual eyes. Byte, Noodle, Pip, Ziggy and Ember still need their own rigged GLBs, facial targets and species-specific performances for model-dependent actions. Use the existing general gestures where available. Never substitute an unrelated clip for a missing one.
+The existing eleven morph targets cover the new expression blends. Keep `blink_left`, `blink_right`, `eyes_wide`, `eyes_happy`, `brows_up`, `brows_sad`, `mouth_smile`, `mouth_frown`, `mouth_open`, `pout` and `cheeks_puff`. No extra target is required for these performances. The GLB includes `Spiral_L` and `Spiral_R` meshes parented to `Eye_L` and `Eye_R`. Keep the meshes at zero scale outside `wobble`. The clip unfolds them at 0.1–0.32 s, rotates the actual eyes and retracts the spirals before the pout at 2.27 s. Byte, Noodle, Pip, Ziggy and Ember still need their own rigged GLBs, facial targets and species-specific performances for model-dependent actions. Use the existing general gestures where available. Never substitute an unrelated clip for a missing one.
 
-### Six later moments
+### Six additional signature moments
 
-Only the first three signature moments are implemented. These are proposed deliverables for the next batch. They are absent from playback and the test menu.
+These clips use [shared timing](src/beats.ts). The plane and kite cross the work area. Window hide and seek requires a visible floating window large enough to hide the pet and at least a pet height of space above it. The app clips the drawing and the native hit area at the same edge. No window images are read.
 
-| Proposed clip | Beginning → surprise → ending | Required props or anchors |
+| Clip and duration | Beginning → surprise → ending | Required props or anchors |
 | --- | --- | --- |
-| doodle | Draw a line → drawing wiggles → wave as it fades | Pencil grip at the paw, timed stroke path and fading ink |
-| window_hide_seek | Duck behind a window → pop up on the other side → bow | Window silhouette mask, left and right edge anchors |
-| kite | Unwind string → gust pulls the pet → reel it back | Kite, bobbin, wind ribbons, string attachment at the paw |
-| rain_cloud | Feel a drop → umbrella turns inside out → shake dry | Rain cloud, drops, umbrella with opening and inverted canopy poses |
-| paper_plane | Climb aboard → nosedive → glide to a landing | Folded plane, seat anchor, fold joints and touchdown dust |
-| ninja | Balance → slip → recover with an innocent pose | Planted foot markers and a trailing headband rig |
+| doodle · 6.8 s | Draw a heart → it winks → wave as it fades | Pencil grip at the paw, timed stroke path and fading ink |
+| window_hide_seek · 7.8 s | Duck behind a window → pop up on the other side → bow | Window silhouette mask, left and right edge anchors |
+| kite · 7.9 s | Unwind string → gust pulls the pet → reel it back | Kite, bobbin, tail bows, string attachment at the paw |
+| rain_cloud · 7.6 s | Feel a drop → umbrella turns inside out → shake dry | Rain cloud, drops, umbrella with opening and inverted canopy poses |
+| paper_plane · 7.9 s | Climb aboard → nosedive → glide to a landing | Folded plane, seat anchor, fold joints and touchdown dust |
+| ninja · 6.9 s | Balance → slip → recover with an innocent pose | Planted foot markers and a trailing headband rig |
 
 Keep prop meshes separate from the pet's hit region. Export self-contained data without scripts or external resource references.

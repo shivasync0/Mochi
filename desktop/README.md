@@ -8,6 +8,10 @@ The launcher uses the installed compiler with a Windows SDK extracted from Micro
 
 [Windows installer, tray controls, bookmarks and verification](DISTRIBUTION.md)
 
+## Browser rehearsal
+
+Run `npm run playroom` from this folder to try a drag, shake or any of the nine moments at [127.0.0.1:1426/?play](http://127.0.0.1:1426/?play). This development page uses a card as the window edge. The public website runs separately on port 3000.
+
 ## Check the window
 
 1. On first launch, click a portrait and drag the preview to rotate. Click Choose. Right-click the desktop pet or press C to reopen. Escape cancels a new preview. Restart to check the last confirmed pet returns.
@@ -35,7 +39,7 @@ With the desktop pet focused, use these shortcuts.
 | P | Preview a surprise. Try again after it finishes to see a different one. Cursor chases follow the pointer horizontally along the work area. Only pets with a tail chase it. |
 | Stroke the head without pressing a mouse button | The eyes close and the pet leans into the stroke. |
 | Three quick taps | The pet pouts and turns away. |
-| F | Start a local 25-minute session. A small timer appears and the pet sits. A nod and startle may happen after 14–21 minutes. The dance starts the five-minute break. |
+| F | Start a local 25-minute session. A small timer appears and the pet sits. A nod and startle may happen after 14–21 minutes. Finish to earn 30 XP for the selected pet and start the five-minute break. The chooser shows its level and the daily streak across pets. |
 
 During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, choose End focus / break from the tray or use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Mochi naps after five minutes away from the computer. While you are active, the Activity slider sets a gap of 8–20 seconds between action starts. The scheduler avoids recent choices and saves signature moments for roughly every 30–50 eligible minutes.
 
