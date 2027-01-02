@@ -8,6 +8,13 @@ Right-click the pet or press **C** while it has keyboard focus, then select **Pl
 
 **Try a shake** plays a full reaction hands-free. Try it three times within 30 seconds, waiting for the wobble to finish each time, then stroke the head and repeat. **Focus · 25 min** starts an actual session. End it from the tray to return to Play. Full screen and screen sharing pause previews.
 
+### If nothing happens on Windows
+
+1. Hover over the orange paw in the Windows tray. The updated build shows **Mochi 0.1.1**. If an older instance owns the tray, quit it before running the new installer. Only one instance can be active. An ordinary launch of a second executable leaves the running version in place.
+2. Choose the red panda. The other pets have fewer model clips. Return to the floating pet so its activity clock runs. If needed, unlock clicks, allow roaming and end focus in the tray. Leave screen sharing mode on during a call. For testing, use a normal window after the call.
+3. Open **Play → Moments → Chai stall**, then **Play → Try a shake**. These play immediately. The automatic scheduler spaces rare moments over 30–50 eligible minutes. Shake reactions require dragging back and forth or using the preview.
+4. Choose **Play → Rest → Break reminder**. Reopen it to see the next message. Timed and manual reminders share all seven lines, and only the last line number is saved for rotation. **Done** on a preview preserves active minutes. **Later** requests a five-minute snooze. A real break reminder is due after 30 active minutes by default.
+
 Select Mochi. In the chooser, use the sliders icon for Activity, break reminders, volume, mute and screen sharing mode. These choices save on this PC. The default is Normal activity, 30 active minutes and muted sound. Sound uses three original short recordings in `public/effects`. Only one can start in any five-second period.
 
 For developers, **Ctrl+Shift+D** still opens Moment rehearsal while the pet or chooser has keyboard focus. This diagnostic menu also lists unsupported actions as disabled.
