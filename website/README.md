@@ -55,3 +55,15 @@ Open [How it works](http://localhost:3000/how-it-works) from the header or **Try
 4. **Level up together** adds 30 example XP to the meter and advances from level 3 to 4. Use **Start over** to return to the first demo. The tour never writes XP or starts a desktop session.
 
 Try the moon and speaker controls. With reduced motion enabled, the player waits for **Play** and displays portraits. To run the timing tests, use `node --test tour.test.mjs` from this folder with Node 24.
+
+## Setup guide
+
+Open [Setup guide](http://localhost:3000/setup) in the main navigation. On mobile, use the menu beside the speaker. The guide uses Pip’s portrait and an illustrated book, so reading the instructions does not load a 3D model.
+
+1. Leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset. Check that **Coming soon** is disabled and **Try the demo** opens the walkthrough.
+2. Use all four section links. Check the Windows steps and the **Coming soon** status for both macOS and Linux.
+3. In **Troubleshooting** and **FAQs**, focus a question with Tab. Press Enter to expand it and Space to collapse it. Open several answers together and switch themes.
+4. Try a narrow phone layout. Check that shortcuts and help links fit, and that **Back to top** returns to the guide heading.
+5. In a gallery preview, select **Get this pet**. The fallback link opens [Troubleshooting](http://localhost:3000/setup#troubleshooting). The browser may prompt to open the desktop app.
+
+Keep the instructions aligned with [the Windows build and verification guide](../desktop/DISTRIBUTION.md). The local test installer is never linked from the public site.
