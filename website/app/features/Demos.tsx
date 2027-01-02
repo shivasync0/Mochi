@@ -133,12 +133,21 @@ function Readout({ id, progress: p }: { id: Card["id"]; progress: number }) {
 function Demo({ card }: { card: Card }) {
   const [progress, setProgress] = useState(0);
   const [running, setRunning] = useState(false);
+  const article = useRef<HTMLElement>(null);
   const offset = useRef(0);
   const done = progress === 1;
   const pet = profiles.find((p) => p.id === card.pet) ?? profiles[0];
   const Icon = card.icon;
   useEffect(() => {
     if (!running) return;
+    function pauseIfHidden() {
+      if (document.hidden) setRunning(false);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setRunning(false);
+    });
+    observer.observe(article.current!);
+    document.addEventListener("visibilitychange", pauseIfHidden);
     const start = performance.now() - offset.current * card.ms;
     const tick = setInterval(() => {
       const p = Math.min(1, (performance.now() - start) / card.ms);
@@ -150,7 +159,11 @@ function Demo({ card }: { card: Card }) {
         sound(card.cue);
       }
     }, 50);
-    return () => clearInterval(tick);
+    return () => {
+      clearInterval(tick);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", pauseIfHidden);
+    };
   }, [card, running]);
   function toggle() {
     if (done) {
@@ -168,15 +181,15 @@ function Demo({ card }: { card: Card }) {
         ? "Resume"
         : "Play demo";
   const Control = running ? Pause : done ? RotateCcw : Play;
+  const phase = done
+    ? "finished"
+    : running
+      ? "running"
+      : progress
+        ? "paused"
+        : "";
   return (
-    <article
-      className={
-        "demo " +
-        card.id +
-        (running ? " running" : "") +
-        (done ? " finished" : "")
-      }
-    >
+    <article ref={article} className={`demo ${card.id} ${phase}`}>
       <div className="illustration" aria-hidden>
         <div className="readout">
           <Readout id={card.id} progress={progress} />

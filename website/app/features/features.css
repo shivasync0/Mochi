@@ -26,7 +26,11 @@
 }
 .intro h1 {
   font-size: clamp(42px, 5vw, 68px);
+  text-wrap: balance;
   margin: 14px 0;
+}
+.intro h1 em {
+  white-space: nowrap;
 }
 .intro p {
   max-width: 600px;
@@ -306,15 +310,18 @@
   justify-content: center;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .running img {
+  :is(.running, .paused) img {
     animation: study 1.35s infinite ease-in-out;
   }
-  .xp.running img,
-  .streak.running img {
+  .xp:is(.running, .paused) img,
+  .streak:is(.running, .paused) img {
     animation: cheer 0.84s infinite ease-in-out;
   }
-  .reminder.running .ticket {
+  .reminder:is(.running, .paused) .ticket {
     animation: nudge 1s infinite;
+  }
+  .demo.paused :is(img, .ticket) {
+    animation-play-state: paused;
   }
   .finished img {
     animation: cheer 0.53s ease 2;
