@@ -1,0 +1,78 @@
+.study-scene {
+  --plaster: #ffe8bd;
+  --wallShade: #efa264;
+  --trim: #fff6d9;
+  --trimShade: #e9ab74;
+  --horizonTop: #8ad7e7;
+  --horizon: #fff3cb;
+  --distant: #b3d59e;
+  --woods: #7cb999;
+  --curtain: #ffac6d;
+  --curtainShadow: #f28b58;
+  --deskEdge: #de9058;
+  --desktop: #ffd495;
+  --deskFront: #ffb771;
+  --leafGreen: #78b985;
+  --stem: #338979;
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  background: var(--plaster);
+  container-type: inline-size;
+}
+.night .study-scene {
+  --plaster: #8a6072;
+  --wallShade: #633d63;
+  --trim: #d49682;
+  --trimShade: #9d6471;
+  --horizonTop: #373966;
+  --horizon: #c38096;
+  --distant: #655d8b;
+  --woods: #42466c;
+  --curtain: #bd6876;
+  --curtainShadow: #9f536e;
+  --deskEdge: #875056;
+  --desktop: #d79070;
+  --deskFront: #bb7861;
+  --leafGreen: #50978c;
+  --stem: #215766;
+}
+.night .study-computer {
+  filter: brightness(0.83) sepia(0.11);
+}
+.study-art,
+.study-pet img,
+.study-pet canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.study-pet {
+  position: absolute;
+  width: 51%;
+  aspect-ratio: 1;
+  right: -1.5%;
+  bottom: 0;
+  pointer-events: none;
+}
+.study-pet img {
+  object-fit: contain;
+  transform: scale(0.96) translateY(-2%);
+}
+.study-screen {
+  position: absolute;
+  left: 9.5%;
+  top: 21.8%;
+  width: 50%;
+  height: 50%;
+  overflow: hidden;
+  border-radius: 1.45cqw;
+  text-align: center;
+  font-family: "Fredoka Variable", sans-serif;
+  font-weight: 560;
+  color: #432927;
+  line-height: 1.12;
+}
