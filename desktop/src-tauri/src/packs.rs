@@ -24,7 +24,13 @@ impl File {
         let bytes = STANDARD
             .decode(self.data)
             .map_err(|_| "Bad file encoding")?;
-        if bytes.len() > max || format!("{:x}", Sha256::digest(&bytes)) != self.sha256 {
+        if bytes.len() > max
+            || Sha256::digest(&bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+                != self.sha256
+        {
             return Err("Pet file integrity check failed".into());
         }
         Ok(bytes)
