@@ -15,6 +15,86 @@ import {
 } from "./src/living.ts";
 import { context, settings, sound, silence } from "./src/presence.ts";
 import { readFileSync } from "node:fs";
+import {
+  timeline,
+  permissions,
+  lines,
+  keys,
+  options as contextOptions,
+  emptySignals,
+} from "./src/awareness.ts";
+
+test("foreground inspection is opt in and independent of time and battery", () => {
+  const config = contextOptions();
+  assert.deepEqual(permissions(config), { apps: false, power: false });
+  const signal = { ...emptySignals, current: "editors", entered: true };
+  const run = timeline();
+  assert.equal(run.sample(config, signal, 0, 12, false), undefined);
+  config.enabled = true;
+  for (const key of keys) config.categories[key] = false;
+  config.categories.night = true;
+  assert.deepEqual(permissions(config), { apps: false, power: false });
+  config.categories.battery = true;
+  assert.deepEqual(permissions(config), { apps: false, power: true });
+  assert.equal(run.sample(config, signal, 100, 12, false), undefined);
+  config.categories.github = true;
+  assert.deepEqual(permissions(config), { apps: true, power: true });
+  assert.equal(run.sample(config, signal, 200, 12, false), undefined);
+});
+
+test("once per entry, ten minutes per category, line rotation and previews independent of real events", () => {
+  const config = contextOptions({ enabled: true });
+  const run = timeline();
+  const sample = (current, time, entered = true, blocked = false) =>
+    run.sample(
+      config,
+      { ...emptySignals, current, entered },
+      time,
+      11,
+      blocked,
+    );
+  assert.equal(
+    run.response(config, "github", true).text,
+    "Push it! I believe in you.",
+  );
+  assert.equal(sample("github", 0).text, "Push it! I believe in you.");
+  assert.equal(sample("github", 599999), undefined);
+  assert.equal(sample("github", 600000, false), undefined);
+  assert.match(sample("github", 600000).text, /final-final-2/);
+  assert.equal(sample("youtube", 600001, true, true), undefined);
+  assert.equal(sample("youtube", 601000, false), undefined);
+  config.lines.stack = "one\n\n two ";
+  assert.equal(sample("stack", 602000).text, "one");
+  assert.equal(sample("stack", 1202000).text, "two");
+  config.lines.stack = " ";
+  assert.equal(
+    lines(config, "stack")[0],
+    "Ah, the ancient library of answers.",
+  );
+  assert.equal(lines(config, "calls").length, 0);
+});
+
+test("low battery and late night wait for quiet periods to end and do not loop", () => {
+  const run = timeline(),
+    config = contextOptions({ enabled: true });
+  const low = { ...emptySignals, low: true };
+  assert.equal(run.sample(config, low, 0, 23, true), undefined);
+  assert.equal(run.sample(config, low, 1, 23, false).key, "battery");
+  assert.equal(run.sample(config, low, 2, 23, false).key, "night");
+  assert.equal(run.sample(config, low, 700000, 1, false), undefined);
+  assert.equal(run.sample(config, emptySignals, 700001, 12, false), undefined);
+  assert.equal(run.sample(config, low, 700002, 12, false).key, "battery");
+  for (const key of ["calls", "games", "movies"]) {
+    const event = run.sample(
+      config,
+      { ...emptySignals, background: key, current: key, entered: true },
+      800000,
+      10,
+      true,
+    );
+    assert.equal(event.text, "");
+  }
+});
 
 test("8–20 second activity bands and a four-action history, with more fun at breaks", () => {
   let seed = 76;

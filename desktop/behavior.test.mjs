@@ -481,6 +481,88 @@ test("a captured drag shakes, wobbles on landing, escalates, and resets after a 
   assert.deepEqual(calls, ["land"]);
 });
 
+test("movie, game, study and call events use the live desktop controller and restore without a return bubble", async (t) => {
+  const { roam } = await import("./src/roam.ts");
+  const { awareness, emptySignals } = await import("./src/awareness.ts");
+  const { context, notify } = await import("./src/presence.ts");
+  const ctl = new AbortController();
+  t.after(() => {
+    ctl.abort();
+    awareness.enabled = false;
+    context.call = context.away = false;
+  });
+  await mockDesktop(t);
+  awareness.enabled = true;
+  let now = 5000;
+  t.mock.method(Date, "now", () => now);
+  const actions = [],
+    views = [],
+    bubbles = [];
+  const stage = {
+    faceFront() {},
+    clipDuration: () => 4,
+    clip: (id) => actions.push(id),
+    visible: (value) => views.push(value),
+    walk(_d, _v, _n, _move, finish) {
+      finish();
+    },
+  };
+  window.addEventListener("preview-scene", (e) =>
+    bubbles.push(e.detail?.text ?? ""),
+  );
+  await roam(new EventTarget(), stage, 68, "mochi", ctl.signal, () => {});
+  function sample(key, entered = true, low = false) {
+    context.call = key === "calls";
+    notify();
+    window.dispatchEvent(
+      new CustomEvent("mochi-sample", {
+        detail: {
+          ...emptySignals,
+          entered,
+          low,
+          current: key,
+          background: ["games", "movies", "calls"].includes(key) ? key : null,
+        },
+      }),
+    );
+  }
+  sample("movies");
+  assert.deepEqual(actions, ["wave"]);
+  assert.match(bubbles.at(-1), /Movie time/);
+  t.mock.timers.tick(4999);
+  sample("movies", false);
+  assert.equal(context.away, false);
+  t.mock.timers.tick(1);
+  assert.equal(context.away, true);
+  assert.equal(bubbles.at(-1), "");
+  sample(null, false);
+  assert.deepEqual(views, [false, true]);
+  const count = bubbles.length;
+  sample("calls");
+  assert.equal(context.away, true);
+  sample(null, false);
+  assert.equal(context.away, false);
+  assert.equal(bubbles.length, count);
+  sample("study");
+  t.mock.timers.tick(5000);
+  assert.equal(actions.at(-1), "study");
+  now += 20000;
+  sample("study", false, true);
+  assert.match(bubbles.at(-1), /Charger!/);
+  t.mock.timers.tick(5000);
+  assert.equal(bubbles.at(-1), "");
+  assert.deepEqual(actions, ["wave", "study"]);
+  sample("games");
+  assert.equal(bubbles.at(-1), "Good luck!");
+  context.quiet = true;
+  sample("games", false);
+  assert.equal(bubbles.at(-1), "");
+  assert.equal(context.away, true);
+  context.quiet = false;
+  sample(null, false);
+  assert.equal(context.away, false);
+});
+
 test("an hour on the desktop schedules real actions, a signature and two break bubbles without opening Play", async (t) => {
   const { roam } = await import("./src/roam.ts");
   const { context, notify } = await import("./src/presence.ts");

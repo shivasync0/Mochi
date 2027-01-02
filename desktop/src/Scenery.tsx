@@ -43,6 +43,7 @@ export function Scenery() {
   if (scene.text)
     return (
       <div
+        role="status"
         className={"line " + scene.kind}
         key={scene.start}
         data-level={scene.level}

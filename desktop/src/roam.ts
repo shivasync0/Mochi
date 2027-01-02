@@ -20,6 +20,15 @@ import {
 import { hideAt } from "./flight.ts";
 import { acts, available, moving, edgePosition } from "./acts.ts";
 import { progress, reward } from "./progress.ts";
+import {
+  awareness,
+  keys,
+  schedule as reactions,
+  type Response,
+  type Signals,
+  type Category,
+} from "./awareness.ts";
+import { silence } from "./presence.ts";
 
 const reminderKey = "mochi.last-reminder.1";
 function desktopClock() {
@@ -212,13 +221,155 @@ export async function roam(
     working = false,
     dozeAt = 0;
   const touches = touch();
+  let reaction: Response | undefined,
+    returnedAt = -Infinity,
+    settled = false,
+    bubbleTimer = 0,
+    returnTimer = 0;
+  const leaving = (key: Category) =>
+    key === "movies" || key === "games" || key === "calls";
+  function away(value: boolean) {
+    if (context.away === value) return;
+    context.away = value;
+    if (value) silence();
+    canvas.closest?.(".mini")?.classList.toggle("away", value);
+    stage.visible?.(!value && !context.hidden);
+    void win.setIgnoreCursorEvents(
+      value || working || (!signal.aborted && prefs.locked),
+    );
+  }
+  function endResponse() {
+    if (!reaction) return;
+    if (context.away) returnedAt = Date.now();
+    reaction = undefined;
+    settled = false;
+    clearTimeout(bubbleTimer);
+    clearTimeout(returnTimer);
+    if (!notice) show.stop();
+    away(false);
+    if (!working && !holding && !sleeping) stage.faceFront();
+    if (!signal.aborted) plan();
+  }
+  function respond(event: Response) {
+    endResponse();
+    const { key, text, demo } = event;
+    clearTimeout(schedule);
+    show.pause();
+    setNotice("");
+    reaction = event;
+    const leave = () => {
+      show.clearScene();
+      away(true);
+      if (demo) returnTimer = window.setTimeout(endResponse, 2400);
+    };
+    if (!text) {
+      leave();
+      return;
+    }
+    stage.faceFront();
+    if (key === "movies" && stage.clipDuration("wave"))
+      stage.clip("wave", "Happy");
+    show.show("context", text);
+    bubbleTimer = window.setTimeout(() => {
+      if (signal.aborted || reaction !== event) return;
+      show.clearScene();
+      if (leaving(key)) {
+        leave();
+        return;
+      }
+      const settle = () => {
+        if (signal.aborted || reaction !== event) return;
+        settled = true;
+        if (key === "study" && stage.clipDuration("study")) stage.clip("study");
+        else if (key === "editors") stage.play("sit");
+        if (demo || (key !== "study" && key !== "editors"))
+          returnTimer = window.setTimeout(
+            endResponse,
+            key === "study" ? 6200 : 2800,
+          );
+      };
+      const target = x < (left + right) / 2 ? left : right;
+      if (prefs.parked || Math.abs(target - x) < dpi) {
+        settle();
+        return;
+      }
+      stage.walk(
+        Math.sign(target - x),
+        speed * 1.5,
+        Math.abs(target - x) / dpi,
+        (dx) => {
+          if (reaction !== event) return;
+          x = clamp(x + dx * dpi, left, right);
+          void move();
+        },
+        settle,
+      );
+    }, 5000);
+  }
+  window.addEventListener(
+    "mochi-sample",
+    (e) => {
+      const sample = (e as CustomEvent<Signals>).detail;
+      const held =
+        awareness.enabled &&
+        sample.background &&
+        awareness.categories[sample.background]
+          ? sample.background
+          : null;
+      if (reaction?.demo && !held) return;
+      if (reaction) {
+        const key = reaction.key;
+        if (leaving(key) && key === held) {
+          if (sensitive() && !context.away) respond({ key, text: "" });
+          return;
+        }
+        if (
+          !awareness.enabled ||
+          !awareness.categories[key] ||
+          leaving(key) ||
+          held ||
+          (sample.current !== key && (key === "study" || key === "editors")) ||
+          sample.entered
+        )
+          endResponse();
+      }
+      // A settled reader or editor stays in place but still gets power and
+      // bedtime messages, without restarting the pose or its travel.
+      const atDesk =
+        settled && (reaction?.key === "study" || reaction?.key === "editors");
+      const event = reactions.sample(
+        awareness,
+        sample,
+        Date.now(),
+        new Date().getHours(),
+        blocked(atDesk) ||
+          sleeping ||
+          (!sample.entered &&
+            (Date.now() - returnedAt < 10000 || !!show.active || !!show.scene)),
+      );
+      if (!event || pressed || holding || falling) return;
+      if (
+        atDesk &&
+        event.text &&
+        (event.key === "battery" || event.key === "night")
+      ) {
+        show.show("context", event.text);
+        show.after(5000, show.clearScene);
+        return;
+      }
+      if (event.text && !working && !sleeping) respond(event);
+      else if (held) respond({ key: held, text: "" });
+    },
+    { signal },
+  );
   let next = 0;
-  const blocked = () =>
+  const blocked = (allowSettled = false) =>
     working ||
     holding ||
     falling ||
     pressed ||
     signal.aborted ||
+    (!!reaction && !allowSettled) ||
     sensitive() ||
     !!notice;
   const allowed = (id: string) =>
@@ -388,7 +539,9 @@ export async function roam(
   async function quiet(on: boolean) {
     // Restore both properties on cancellation, even if one native call fails.
     const results = await Promise.allSettled([
-      win.setIgnoreCursorEvents(on || (!signal.aborted && prefs.locked)),
+      win.setIgnoreCursorEvents(
+        on || context.away || (!signal.aborted && prefs.locked),
+      ),
       win.setAlwaysOnTop(!on),
     ]);
     if (
@@ -446,6 +599,7 @@ export async function roam(
     }
   }
   function toggleTimer() {
+    if (!context.away) endResponse();
     if (start !== null) {
       cancelSession();
       return;
@@ -516,6 +670,7 @@ export async function roam(
     if (wasQuiet !== sensitive()) {
       wasQuiet = sensitive();
       if (wasQuiet) {
+        if (!context.away) endResponse();
         clearTimeout(schedule);
         setNotice("");
         show.pause();
@@ -548,6 +703,7 @@ export async function roam(
       wake();
     previousIdle = context.idle_ms;
     const hold =
+      (!!reaction && !settled) ||
       working ||
       sensitive() ||
       holding ||
@@ -570,7 +726,7 @@ export async function roam(
     setNotice(line || "");
     if (notice && !before) {
       clearTimeout(schedule);
-      stage.faceFront();
+      if (!settled) stage.faceFront();
       sound("squeak");
     }
     if (!notice && before) plan();
@@ -661,6 +817,7 @@ export async function roam(
     "pointerdown",
     (e) => {
       if (e.button !== 0 || working) return;
+      endResponse();
       testUntil = 0;
       setNotice("");
       show.stop(false);
@@ -777,6 +934,7 @@ export async function roam(
     }
   }, 80);
   signal.addEventListener("abort", () => {
+    endResponse();
     show.stop(false);
     context.focus = false;
     prompt("");
@@ -799,11 +957,14 @@ export async function roam(
     audition.next = "";
     const tryPlay = (tries: number) => {
       if (signal.aborted) return;
-      if (tries > 0 && (!available(stage, id) || sensitive())) {
+      const demo = keys.find((k) => id === "context-" + k);
+      if (tries > 0 && ((!demo && !available(stage, id)) || sensitive())) {
         window.setTimeout(() => tryPlay(tries - 1), 120);
         return;
       }
-      if (!blocked() && available(stage, id)) perform(id);
+      if (!blocked() && demo)
+        respond(reactions.response(awareness, demo, true));
+      else if (!blocked() && available(stage, id)) perform(id);
       else plan();
     };
     window.setTimeout(() => tryPlay(40), 360);

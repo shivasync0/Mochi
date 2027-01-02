@@ -73,3 +73,41 @@ body:has(.line) {
     animation: none;
   }
 }
+.line.context span {
+  background: #fffefb;
+  border: 2px solid #176b64;
+  color: #263e3b;
+  border-radius: 27px;
+  box-shadow: 0 4px 0 #154b4630;
+  overflow-wrap: anywhere;
+}
+.line.context span:after {
+  border-color: #176b64;
+}
+.line.context span:before {
+  content: "";
+  position: absolute;
+  width: 58px;
+  height: 17px;
+  left: calc(50% - 29px);
+  top: -13px;
+  background:
+    radial-gradient(
+      circle at 50% 100%,
+      #fffefb 14px,
+      #176b64 14.5px 16px,
+      transparent 16.5px
+    ),
+    radial-gradient(
+      circle at 23% 110%,
+      #fffefb 10px,
+      #176b64 10.5px 12px,
+      transparent 12.5px
+    ),
+    radial-gradient(
+      circle at 78% 110%,
+      #fffefb 9px,
+      #176b64 9.5px 11px,
+      transparent 11.5px
+    );
+}

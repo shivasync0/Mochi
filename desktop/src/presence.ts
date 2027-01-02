@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Edge } from "./flight.ts";
 import { options, type Options } from "./living.ts";
+import { awareness, permissions, type Signals } from "./awareness.ts";
 
 const key = "mochi.life.1";
 function read() {
@@ -17,9 +18,15 @@ export const context = {
   edge: null as Edge | null,
   hidden: false,
   focus: false,
+  call: false,
+  away: false,
 };
 export const sensitive = () =>
-  settings.sharing || context.quiet || context.hidden;
+  settings.sharing ||
+  context.quiet ||
+  context.hidden ||
+  context.call ||
+  context.away;
 export function save(change: Partial<Options>) {
   Object.assign(settings, options({ ...settings, ...change }));
   try {
@@ -35,18 +42,26 @@ export function notify() {
 export function watchContext() {
   if (!isTauri()) return;
   let disposed = false,
+    revision = 0,
     pending = false;
   const sample = async () => {
     if (pending) return;
     pending = true;
+    const token = revision;
     try {
-      const value =
-        await invoke<Pick<typeof context, "quiet" | "idle_ms" | "edge">>(
-          "work_context",
-        );
-      if (!disposed) {
-        Object.assign(context, value);
+      const { signals, ...value } = await invoke<
+        Pick<typeof context, "quiet" | "idle_ms" | "edge"> & {
+          signals: Signals;
+        }
+      >("work_context", permissions(awareness));
+      if (!disposed && token === revision) {
+        Object.assign(context, value, {
+          call: signals.background === "calls" || signals.current === "calls",
+        });
         notify();
+        window.dispatchEvent(
+          new CustomEvent("mochi-sample", { detail: signals }),
+        );
       }
     } catch {
       if (!disposed) {
@@ -57,11 +72,22 @@ export function watchContext() {
       pending = false;
     }
   };
-  void sample();
-  const timer = setInterval(sample, 1000);
+  let timer = 0;
+  const restart = () => {
+    revision++;
+    clearInterval(timer);
+    void sample();
+    timer = window.setInterval(
+      sample,
+      permissions(awareness).apps ? 350 : 1000,
+    );
+  };
+  restart();
+  window.addEventListener("mochi-awareness", restart);
   return () => {
     disposed = true;
     clearInterval(timer);
+    window.removeEventListener("mochi-awareness", restart);
     silence();
   };
 }
