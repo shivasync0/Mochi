@@ -294,6 +294,13 @@
 .devNote h2 {
   margin-bottom: 3px;
 }
+.desktop-list {
+  padding-left: 20px;
+  list-style: disc;
+  color: var(--sub);
+  line-height: 1.65;
+  margin-top: 8px;
+}
 .devNote > span {
   margin-left: auto;
   background: var(--paper);

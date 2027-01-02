@@ -197,9 +197,58 @@ a.windows-beta:hover {
   text-wrap: balance;
 }
 .beta-details a {
+  display: inline-block;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.actions .windows-beta {
+  font-size: clamp(15px, 1.35vw, 19px);
+}
+@media (max-width: 440px) {
+  .actions .windows-beta {
+    padding: 12px 16px;
+  }
+  .beta-details {
+    margin-top: 14px;
+  }
+  .beta-details a {
+    display: block;
+  }
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 24px 0 32px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  text-align: center;
+  color: var(--teal);
+  font-weight: 850;
+}
+.site-footer small {
+  width: 100%;
+  color: var(--sub);
+}
+.policy {
+  padding: 130px 0 72px;
+  max-width: min(89%, 740px);
+  margin: auto;
+}
+.policy h1 {
+  font-size: clamp(44px, 6vw, 68px);
+}
+.policy h2 {
+  font-size: 26px;
+  margin: 24px 0 6px;
+}
+.policy p {
+  font-size: 17px;
+}
+.policy a {
+  color: var(--teal);
+  text-decoration: underline;
 }
 .character {
   position: absolute;

@@ -1,4 +1,4 @@
-import { GitCommitHorizontal, Hammer, ArrowLeft } from "lucide-react";
+import { PawPrint, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { brand } from "../brand";
 import { Demos } from "./Demos";
@@ -13,7 +13,7 @@ export default function Features() {
     <section className="features">
       <div className="wrap">
         <div className="intro text-center">
-          <span>Interactive previews</span>
+          <span>In the desktop app</span>
           <h1>
             Little steps, <em>big wins.</em>
           </h1>
@@ -25,14 +25,25 @@ export default function Features() {
         <Demos />
         <aside className="devNote">
           <div className="devIcon">
-            <GitCommitHorizontal />
-            <Hammer size={21} />
+            <PawPrint />
           </div>
           <div>
-            <h2>Developer reactions</h2>
-            <p>Your pet will react to Git commits, builds, and test results.</p>
+            <h2>More in the desktop app</h2>
+            <ul className="desktop-list">
+              <li>
+                Right-click Mochi for nine signature moments, naps and
+                expressions.
+              </li>
+              <li>
+                Choose a display, park your pet or hide it with a shortcut.
+              </li>
+              <li>Save a next step in the tray while you work.</li>
+              <li>
+                Control sounds, reminders, big animations and optional app
+                reactions.
+              </li>
+            </ul>
           </div>
-          <span>Coming soon</span>
         </aside>
         <Link className="back" href="/#pets">
           <ArrowLeft size={18} />

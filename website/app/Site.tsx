@@ -23,6 +23,16 @@ export function Site({ children }: { children: React.ReactNode }) {
       <main id="home" className={dark ? "night" : ""}>
         <Header dark={dark} toggle={() => setDark(!dark)} />
         {children}
+        <div className="site-footer wrap">
+          <Link href="/privacy">Privacy policy</Link>
+          <a href="https://github.com/shivasync0/Mochi/issues/new?title=Feedback">
+            Give feedback
+          </a>
+          <a href="https://github.com/shivasync0/Mochi/issues/new?title=Bug%20report">
+            Report a bug
+          </a>
+          <small>GitHub reports are public. Leave out personal details.</small>
+        </div>
       </main>
     </AudioState.Provider>
   );
