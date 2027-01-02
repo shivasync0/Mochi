@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { rehearsal, actionLabel } from "./library";
 import { levels } from "./living";
 import { settings, save, sound } from "./presence";
+import { MousePointer2, ChevronRight } from "lucide-react";
+import { ContextSettings } from "./ContextSettings";
+import { awareness } from "./awareness";
 export function Preferences({
   test,
   back,
@@ -14,11 +17,16 @@ export function Preferences({
   available: (id: string) => boolean;
 }) {
   const [, render] = useState(0);
+  const [detail, showDetail] = useState(false);
   useEffect(() => {
     const redraw = () => render((i) => i + 1);
     window.addEventListener("mochi-presence", redraw);
     return () => window.removeEventListener("mochi-presence", redraw);
   }, []);
+  if (!test && detail)
+    return (
+      <ContextSettings back={() => showDetail(false)} preview={tryAction} />
+    );
   return (
     <section
       className="life-panel"
@@ -49,6 +57,11 @@ export function Preferences({
         </>
       ) : (
         <>
+          <button className="context-link" onClick={() => showDetail(true)}>
+            <MousePointer2 size={17} />
+            Context reactions · {awareness.enabled ? "On" : "Off"}
+            <ChevronRight size={17} />
+          </button>
           <label>
             Activity <b>{levels[settings.activity]}</b>
             <input
