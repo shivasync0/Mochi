@@ -1,3 +1,4 @@
+param([switch]$EnvironmentOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $vc = Get-Item 'C:/Program Files*/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*' | Sort-Object Name -Descending | Select-Object -First 1
@@ -21,5 +22,6 @@ $env:Path = "$vc/bin/Hostx64/x64;$sdk/bin/10.0.26100.0/x64;$env:Path"
 $env:LIB = "$vc/lib/x64;$libs/um/x64;$libs/ucrt/x64"
 $env:INCLUDE = "$vc/include;$sdk/Include/10.0.26100.0/um;$sdk/Include/10.0.26100.0/shared;$sdk/Include/10.0.26100.0/ucrt"
 $env:CARGO_BUILD_JOBS = '4'
+if ($EnvironmentOnly) { return }
 npm.cmd run tauri dev
 exit $LASTEXITCODE

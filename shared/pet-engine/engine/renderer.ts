@@ -201,6 +201,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     frame = 0,
     elapsed = 0,
     last = performance.now();
+  let afterPaint: (() => void) | undefined;
   function draw(now: number) {
     if (document.hidden || !pet) return;
     if (desiredHeight && renderer.getPixelRatio() !== window.devicePixelRatio)
@@ -380,6 +381,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
       Math.min(0.46, altitude + 0.25 * Number(action === "picked_up"));
     shadow.visible = !(carrying && !gallery);
     renderer.render(scene, camera);
+    afterPaint?.();
     face?.restore();
     layer?.restore();
     if (trip && trip.previous >= trip.distance) {
@@ -417,6 +419,9 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    onPaint(fn?: () => void) {
+      afterPaint = fn;
+    },
     attention: () => nature.delight,
     expressions: () => (face ? (["Neutral", ...moods] as Mood[]) : []),
     previewExpression(mood: Mood) {

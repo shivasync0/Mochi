@@ -1,3 +1,4 @@
+import { hitRegion } from "./hit";
 import {
   petHeight,
   defaultHeight,
@@ -136,7 +137,8 @@ export default function App() {
       .then(async () => {
         if (controller.signal.aborted) return;
         if (open) await win.center();
-        else if (canvas.current && stage.current)
+        else if (canvas.current && stage.current) {
+          hitRegion(stage.current, canvas.current, controller.signal);
           await roam(
             canvas.current,
             stage.current,
@@ -144,6 +146,7 @@ export default function App() {
             controller.signal,
             setTimer,
           );
+        }
       })
       .catch(console.error);
     return () => controller.abort();
@@ -228,7 +231,11 @@ export default function App() {
             )}
           </>
         )}
-        {timer && !open && <span className="timer">{timer.text}</span>}
+        {timer && !open && (
+          <span className="timer" data-working={timer.working}>
+            {timer.text}
+          </span>
+        )}
         <canvas
           ref={canvas}
           aria-label={pet.name + " interactive preview"}
