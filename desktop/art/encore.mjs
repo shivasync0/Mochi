@@ -1,3 +1,5 @@
+import { story } from "./stories.mjs";
+import { stories } from "../src/beats.ts";
 import * as T from "three";
 import { sides, tailNames } from "./skin.mjs";
 import { curl } from "./rest.mjs";
@@ -23,9 +25,11 @@ export const lengths = {
   belly_up: 3.2,
   tail_hug: 3.4,
   sitting_nap: 3.6,
+  ...stories,
 };
 
 export function encore(b, name, t, plant) {
+  if (Object.hasOwn(stories, name)) return story(b, name, t, plant);
   const end = lengths[name],
     u = t / end;
   const ease = (a, c) => T.MathUtils.smoothstep(t, a, c);
