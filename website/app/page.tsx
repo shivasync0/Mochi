@@ -4,14 +4,7 @@ import { sound } from "../generated/engine/sounds";
 import { favorite } from "./favorite";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  Heart,
-  Check,
-  Sparkle,
-} from "lucide-react";
+import { ArrowRight, ArrowUp, Heart, Check, Sparkle } from "lucide-react";
 import profiles from "../generated/profiles.json";
 import { brand } from "./brand";
 import { Preview } from "./Preview";
@@ -64,7 +57,7 @@ export default function Home() {
                 </button>
               )}
               <Link className="inline-flex gap-2 items-center" href="/pets">
-                Meet the pets <ArrowDown size={18} />
+                Meet the pets <ArrowRight size={18} />
               </Link>
             </div>
           </div>

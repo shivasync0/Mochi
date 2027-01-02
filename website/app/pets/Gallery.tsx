@@ -59,7 +59,7 @@ export default function Gallery() {
           <button
             className={"petcard tint" + (i % 6)}
             key={p.id}
-            aria-label={"Preview " + p.name}
+            aria-haspopup="dialog"
             onClick={() => {
               setNotice("");
               setActive(i);
@@ -67,6 +67,7 @@ export default function Gallery() {
               sound("select");
             }}
           >
+            <span className="sr-only">Preview </span>
             <div className="portrait">
               <Sparkle fill="currentColor" />
               <img src={p.portrait} alt="" />

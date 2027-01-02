@@ -50,11 +50,8 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
     timer.current = setTimeout(() => setReaction(false), 1400);
   }
   return (
-    <button
-      className="model"
-      aria-label={"Play with " + pet.name}
-      onClick={play}
-    >
+    <button className="model" onClick={play}>
+      <span className="sr-only">Play with {pet.name}. </span>
       <img alt="" src={pet.portrait} style={{ opacity: live ? 0 : 1 }} />
       <canvas ref={canvas} style={{ opacity: live ? 1 : 0 }} />
       <span className="hello">

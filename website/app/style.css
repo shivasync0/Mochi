@@ -3,6 +3,7 @@
   font-family: "Nunito Variable", sans-serif;
 }
 main {
+  min-height: 100svh;
   --ink: #432927;
   --sub: #74574d;
   --accent: #cc4927;
@@ -23,6 +24,7 @@ main {
   font-weight: 750;
 }
 main.night {
+  color-scheme: dark;
   --ink: #fff0d8;
   --sub: #dec8ce;
   --accent: #ffa878;
@@ -119,9 +121,11 @@ a:hover {
   width: 47px;
   background: var(--paper);
 }
-.theme:hover,
-.roster button:hover {
-  transform: translateY(-4px);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .theme:hover,
+  .roster button:hover {
+    transform: translateY(-3px);
+  }
 }
 .scene {
   top: 14%;
@@ -219,7 +223,8 @@ p {
 }
 .shine {
   position: absolute;
-  color: var(--paper);
+  color: #fffaf1;
+  pointer-events: none;
   stroke-width: 1;
 }
 .one {
@@ -352,8 +357,8 @@ h2 {
     display: none !important;
   }
   .theme {
-    width: 41px;
-    height: 41px;
+    width: 44px;
+    height: 44px;
   }
   .logo svg {
     width: 28px;
@@ -393,7 +398,7 @@ h2 {
     right: auto;
     bottom: auto;
     width: min(100%, 440px);
-    height: min(84vw, 375px);
+    height: min(84vw, 46svh, 375px);
     margin-top: 35px;
   }
   .meadow {
@@ -497,25 +502,23 @@ h2 {
     top: 0;
   }
 }
-@media (max-width: 370px) {
-  .theme {
-    width: 35px;
-    height: 35px;
-  }
-  .logo {
-    font-size: 24px;
-  }
-}
 @media (max-width: 380px) {
   .logo {
-    font-size: 22px;
+    font-size: 25px;
     gap: 4px;
   }
   .logo svg {
-    width: 24px;
+    width: 26px;
   }
-  .theme {
-    width: 33px;
-    height: 33px;
+}
+@media (max-width: 360px) {
+  .actions {
+    gap: 12px;
+  }
+  .actions .soon {
+    padding-inline: 12px;
+  }
+  .copy p {
+    text-wrap: balance;
   }
 }

@@ -160,9 +160,9 @@ export default function Tour({ children }: { children: ReactNode }) {
             <button
               aria-current={index === i ? "step" : undefined}
               aria-controls="tour-player"
-              aria-label={`Step ${i + 1}. ${s.title}`}
               onClick={() => change(i)}
             >
+              <span className="sr-only">Step </span>
               <span className="tour-number">{i + 1}</span>
               <span className="tour-copy">
                 <strong>{s.title}</strong>
