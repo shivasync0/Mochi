@@ -52,15 +52,15 @@
 }
 .study-pet {
   position: absolute;
-  width: 51%;
+  width: 57%;
   aspect-ratio: 1;
-  right: -1.5%;
-  bottom: 0;
+  right: -4.5%;
+  bottom: -1%;
   pointer-events: none;
 }
 .study-pet img {
   object-fit: contain;
-  transform: scale(0.96) translateY(-2%);
+  transform: scale(0.85) translateY(4%);
 }
 .study-screen {
   position: absolute;

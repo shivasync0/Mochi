@@ -22,7 +22,7 @@ const steps = [
     short: "Download",
     title: "Download " + brand,
     text: "Open the Windows installer and follow the setup steps.",
-    result: "Windows installer downloaded.",
+    result: "Download preview complete. No files were installed.",
     cue: "finish",
   },
   {
@@ -37,7 +37,7 @@ const steps = [
     id: "focus",
     short: "Focus",
     title: "Start a focus session",
-    text: "Focus together for 25 minutes, then take a 5-minute break.",
+    text: "Use the tray timer for 25 minutes of focus and a 5-minute break.",
     result: "Focus complete. Time for a five-minute break.",
     cue: "finish",
   },
@@ -57,6 +57,7 @@ export default function Tour({ children }: { children: ReactNode }) {
   const [p, setProgress] = useState(0);
   const [running, setRunning] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [entered, setEntered] = useState(false);
   const [reduced, setReduced] = useState(false);
   const player = useRef<HTMLDivElement>(null);
   const elapsed = useRef(0);
@@ -78,7 +79,12 @@ export default function Tour({ children }: { children: ReactNode }) {
     media.addEventListener("change", mode);
 
     let onscreen = false;
-    const sync = () => setVisible(onscreen && !document.hidden);
+    const sync = () => {
+      const active = onscreen && !document.hidden;
+      setVisible(active);
+      // Keep the selected model when switching tabs. Only pause playback.
+      if (active) setEntered(true);
+    };
     const observer = new IntersectionObserver(([entry]) => {
       onscreen = entry.isIntersecting;
       sync();
@@ -186,7 +192,7 @@ export default function Tour({ children }: { children: ReactNode }) {
             pet={pet}
             action={action}
             playing={playing}
-            visible={visible}
+            enabled={entered && !reduced}
           />
           {done && (
             <div className="tour-stars" aria-hidden>
