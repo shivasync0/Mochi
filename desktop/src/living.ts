@@ -22,6 +22,8 @@ export const complaints = [
 export type Options = {
   activity: number;
   interval: number;
+  remindersEnabled: boolean;
+  bigAnimations: boolean;
   volume: number;
   muted: boolean;
   sharing: boolean;
@@ -29,7 +31,10 @@ export type Options = {
 export function options(raw: Partial<Options> = {}): Options {
   return {
     activity: [0, 1, 2].includes(raw.activity!) ? raw.activity! : 1,
-    interval: [0, 10, 15, 20, 30, 45, 60, 90].includes(raw.interval!)
+    // Older installs used zero as the Off option.
+    remindersEnabled: raw.interval !== 0 && raw.remindersEnabled !== false,
+    bigAnimations: raw.bigAnimations !== false,
+    interval: [10, 15, 20, 30, 45, 60, 90].includes(raw.interval!)
       ? raw.interval!
       : 30,
     volume: Number.isFinite(raw.volume)
@@ -88,6 +93,11 @@ export const big = [
   "catch_leaf",
 ];
 export const rests = ["sleep", "belly_up", "tail_hug", "sitting_nap"];
+const largeActions = new Set<string>([...signatures, ...big, "jump", "shake"]);
+export function actionEnabled(id: string, config: Options) {
+  if (id === "reminder") return config.remindersEnabled;
+  return config.bigAnimations || !largeActions.has(id);
+}
 export function variety(random = Math.random) {
   const recent: string[] = [];
   function remember(value: string) {

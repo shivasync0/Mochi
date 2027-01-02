@@ -4,7 +4,28 @@ import { levels } from "./living";
 import { settings, save, sound } from "./presence";
 import { MousePointer2, ChevronRight } from "lucide-react";
 import { ContextSettings } from "./ContextSettings";
-import { awareness } from "./awareness";
+import { awareness, saveAwareness } from "./awareness";
+function SettingSwitch({
+  label,
+  checked,
+  change,
+}: {
+  label: string;
+  checked: boolean;
+  change: (on: boolean) => void;
+}) {
+  return (
+    <label className="setting-row">
+      {label}
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(event) => change(event.target.checked)}
+      />
+    </label>
+  );
+}
 export function Preferences({
   test,
   back,
@@ -21,7 +42,11 @@ export function Preferences({
   useEffect(() => {
     const redraw = () => render((i) => i + 1);
     window.addEventListener("mochi-presence", redraw);
-    return () => window.removeEventListener("mochi-presence", redraw);
+    window.addEventListener("mochi-awareness", redraw);
+    return () => {
+      window.removeEventListener("mochi-presence", redraw);
+      window.removeEventListener("mochi-awareness", redraw);
+    };
   }, []);
   if (!test && detail)
     return (
@@ -35,7 +60,7 @@ export function Preferences({
       <button className="return" onClick={back}>
         ← Back to pets
       </button>
-      <h2>{test ? "Moment rehearsal" : "A rhythm of your own"}</h2>
+      <h2>{test ? "Moment rehearsal" : "Activity settings"}</h2>
       {test ? (
         <>
           <p>
@@ -57,9 +82,42 @@ export function Preferences({
         </>
       ) : (
         <>
+          <div className="setting-list">
+            <SettingSwitch
+              label="Break reminders"
+              checked={settings.remindersEnabled}
+              change={(remindersEnabled) => save({ remindersEnabled })}
+            />
+            <SettingSwitch
+              label="Sounds"
+              checked={!settings.muted}
+              change={(on) => {
+                save({
+                  muted: !on,
+                  volume: on && !settings.volume ? 32 : settings.volume,
+                });
+                if (on) sound("squeak");
+              }}
+            />
+            <SettingSwitch
+              label="Big animations"
+              checked={settings.bigAnimations}
+              change={(bigAnimations) => save({ bigAnimations })}
+            />
+            <p>Includes signature moments, shakes, jumps and dances.</p>
+            <SettingSwitch
+              label="App reactions"
+              checked={awareness.enabled}
+              change={(enabled) => saveAwareness({ enabled })}
+            />
+            <p>
+              Uses app names and window titles only on this PC. Titles are never
+              saved or sent.
+            </p>
+          </div>
           <button className="context-link" onClick={() => showDetail(true)}>
             <MousePointer2 size={17} />
-            Context reactions · {awareness.enabled ? "On" : "Off"}
+            Context reactions · edit categories and lines
             <ChevronRight size={17} />
           </button>
           <label>
@@ -79,43 +137,39 @@ export function Preferences({
             <span>Normal</span>
             <span>Playful</span>
           </div>
-          <label>
-            Break reminders
-            <select
-              value={settings.interval}
-              onChange={(e) => save({ interval: +e.target.value })}
-            >
-              {[0, 10, 15, 20, 30, 45, 60, 90].map((m) => (
-                <option key={m} value={m}>
-                  {m ? m + " active minutes" : "Off"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p>
-            Five minutes away resets the clock. Later adds five active minutes.
-          </p>
-          <label>
-            Volume <b>{settings.volume}%</b>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={settings.volume}
-              onChange={(e) => save({ volume: +e.target.value })}
-            />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={settings.muted}
-              onChange={(e) => {
-                save({ muted: e.target.checked });
-                sound("squeak");
-              }}
-            />
-            Mute sounds
-          </label>
+          {settings.remindersEnabled && (
+            <>
+              <label>
+                Remind me every
+                <select
+                  value={settings.interval}
+                  onChange={(e) => save({ interval: +e.target.value })}
+                >
+                  {[10, 15, 20, 30, 45, 60, 90].map((m) => (
+                    <option key={m} value={m}>
+                      {m} active minutes
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>
+                Five minutes away resets the clock. Later adds five active
+                minutes.
+              </p>
+            </>
+          )}
+          {!settings.muted && (
+            <label>
+              Volume <b>{settings.volume}%</b>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={settings.volume}
+                onChange={(e) => save({ volume: +e.target.value })}
+              />
+            </label>
+          )}
           <label>
             <input
               type="checkbox"

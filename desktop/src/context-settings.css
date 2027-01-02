@@ -63,7 +63,26 @@
   color: #795c51;
   font-weight: 600;
 }
-.life-panel.awareness input[role="switch"] {
+.setting-list {
+  border: 1px solid #e6d9c7;
+  background: #fffefa;
+  border-radius: 18px;
+  padding: 5px 16px 10px;
+}
+.life-panel label.setting-row {
+  margin: 0;
+  min-height: 40px;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.setting-list .setting-row + .setting-row,
+.setting-list p + .setting-row {
+  border-top: 1px solid #ede2d3;
+}
+.setting-list p {
+  margin: 0 0 6px;
+}
+.life-panel input[role="switch"] {
   appearance: none;
   position: relative;
   cursor: pointer;
@@ -74,11 +93,11 @@
   border-radius: 20px;
   flex-shrink: 0;
 }
-.awareness input[role="switch"]:checked {
+.life-panel input[role="switch"]:checked {
   background: #087269;
   border-color: #087269;
 }
-.awareness input[role="switch"]:before {
+.life-panel input[role="switch"]:before {
   content: "";
   position: absolute;
   left: 3px;
@@ -89,7 +108,7 @@
   border-radius: 50%;
   transition: transform 0.15s;
 }
-.awareness input[role="switch"]:checked:before {
+.life-panel input[role="switch"]:checked:before {
   transform: translateX(15px);
 }
 .awareness textarea {

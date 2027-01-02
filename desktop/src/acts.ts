@@ -1,8 +1,8 @@
 import { hideAt, crossScreen, type Position } from "./flight.ts";
-import { extraFaces, signatures } from "./living.ts";
+import { actionEnabled, extraFaces, signatures } from "./living.ts";
 import type { Mood } from "../generated/engine/face";
 import type { mountScene } from "../generated/engine/renderer";
-import { context, scenery, sensitive, sound } from "./presence.ts";
+import { context, scenery, sensitive, settings, sound } from "./presence.ts";
 
 export type Stage = ReturnType<typeof mountScene>;
 const faceClip: Record<string, string> = {
@@ -20,6 +20,7 @@ const props = new Set<string>([
   "catch_leaf",
 ]);
 export function available(stage: Stage | null, id: string) {
+  if (!actionEnabled(id, settings)) return false;
   if (
     [
       "sneeze",

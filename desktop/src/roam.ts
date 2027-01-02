@@ -581,8 +581,10 @@ export async function roam(
       if (state) {
         void quiet(false);
         if (!sensitive()) {
-          stage.perform("dance", 1, () => sound("finish"));
-          history.remember("dance");
+          if (settings.bigAnimations) {
+            stage.perform("dance", 1, () => sound("finish"));
+            history.remember("dance");
+          } else sound("finish");
         }
         lastTouch = now;
         plan();
@@ -717,7 +719,7 @@ export async function roam(
     const line = clock.tick(
       now,
       context.idle_ms,
-      settings.interval,
+      settings.remindersEnabled ? settings.interval : 0,
       hold || previewing,
     );
     if (!hold && previewing) return;
@@ -732,7 +734,7 @@ export async function roam(
     if (!notice && before) plan();
   }, 500);
   function shake() {
-    if (working || sensitive()) return;
+    if (working || sensitive() || !available(stage, "shake")) return;
     const { line, level } = attitude.shake(Date.now());
     shaken = level;
     bubbleUntil = performance.now() + (level === 1 ? 1450 : 2250);
@@ -906,7 +908,7 @@ export async function roam(
         run("walk");
       }
       if (key === "p") {
-        const choice = pick(lastPlay, true, stage.hasTail());
+        const choice = pick(lastPlay, settings.bigAnimations, stage.hasTail());
         lastPlay = choice;
         show.stop();
         history.remember(choice);

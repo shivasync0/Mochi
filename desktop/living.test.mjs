@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   agenda,
+  actionEnabled,
   intervalMs,
   breakClock,
   minute,
@@ -124,10 +125,30 @@ test("8–20 second activity bands and a four-action history, with more fun at b
   assert.deepEqual(options(), {
     activity: 1,
     interval: 30,
+    remindersEnabled: true,
+    bigAnimations: true,
     volume: 32,
     muted: true,
     sharing: false,
   });
+});
+test("switches preserve old reminder opt-outs and keep quiet actions available", () => {
+  const migrated = options({ interval: 0 });
+  assert.equal(migrated.remindersEnabled, false);
+  assert.equal(migrated.interval, 30);
+  const quiet = options({
+    interval: 45,
+    bigAnimations: false,
+    remindersEnabled: false,
+  });
+  for (const id of [...big, ...signatures, "jump", "shake", "reminder"])
+    assert.equal(actionEnabled(id, quiet), false, id);
+  for (const id of ["walk", "sniff", "sleep", "sit", "focus", "happy"])
+    assert.equal(actionEnabled(id, quiet), true, id);
+  const restored = options({ ...quiet, remindersEnabled: true });
+  assert.equal(restored.interval, 45);
+  assert.equal(actionEnabled("reminder", restored), true);
+  assert.equal(actionEnabled("shake", restored), false);
 });
 test("rare performances respect eligibility and never immediately repeat", () => {
   const q = agenda(() => 0);
