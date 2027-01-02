@@ -97,6 +97,7 @@ export function sound(cue: Cue) {
 
 export type Scene = {
   kind: string;
+  direction?: number;
   text?: string;
   start: number;
   h: number;

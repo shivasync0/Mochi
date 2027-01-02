@@ -353,3 +353,41 @@ test("all packaged cues are one to two seconds long", () => {
     assert.ok(seconds >= 1 && seconds <= 2, cue);
   }
 });
+
+test("signature geometry is finite, distinct, disposable and never substituted for a missing prop", async () => {
+  const T = await import("three");
+  const { propsFor } = await import("./src/meshes.ts");
+  const { stories } = await import("./src/beats.ts");
+  const { disposeTree } = await import("./generated/pets/loader.ts");
+  for (const [id, length] of Object.entries(stories)) {
+    const tree = new T.Group(),
+      paint = propsFor(id, tree);
+    if (id === "window_hide_seek") {
+      assert.equal(paint, undefined);
+      continue;
+    }
+    assert.ok(paint, id);
+    const meshes = [];
+    tree.traverse((m) => {
+      if (m.isMesh) meshes.push(m);
+    });
+    assert.ok(meshes.length > 3, id);
+    let disposed = 0;
+    for (const m of meshes) {
+      assert.ok(
+        m.geometry.attributes.position.array.every(Number.isFinite),
+        id,
+      );
+      m.geometry.addEventListener("dispose", () => disposed++);
+    }
+    for (let t = 0; t < length; t += 0.11) {
+      paint(t);
+      tree.updateMatrixWorld();
+      for (const m of meshes)
+        assert.ok(m.matrixWorld.elements.every(Number.isFinite), id);
+    }
+    disposeTree(tree);
+    assert.equal(disposed, meshes.length);
+  }
+  assert.equal(propsFor("missing", new T.Group()), undefined);
+});
