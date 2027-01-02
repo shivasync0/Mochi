@@ -16,6 +16,10 @@ Change the product name in `app/brand.ts`. The character named Mochi has its own
 
 A character folder may include a square transparent `portrait.webp` for the cards and low-power fallback. The default is the red panda portrait. A self-contained `model.glb` takes priority over procedural geometry. The site publishes the character assets it uses, so add only files licensed for public distribution.
 
+## Windows handoff
+
+Use **Get this pet** in a gallery preview with the [locally installed Windows build](../desktop/DISTRIBUTION.md). If the browser cannot launch Mochi, the fallback appears alongside the existing browser favorite. Keep the release version unset while public downloads are disabled.
+
 ## Pets gallery
 
 1. Visit [Pets](http://localhost:3000/pets). The six portraits should appear before any GLB request. Open Mochi to load the skinned model.

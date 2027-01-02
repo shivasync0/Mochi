@@ -4,6 +4,8 @@ Run `npm start` from this folder in PowerShell. On a fresh checkout run `npm ci`
 
 The launcher uses the installed compiler with a Windows SDK extracted from Microsoft NuGet packages in %LOCALAPPDATA%\MochiBuild. It sets paths only for the process it starts. The initial setup needs Internet access and the first Rust compilation can take several minutes. With a full system SDK you can also use `npm run tauri dev` directly.
 
+[Windows installer, tray controls, bookmarks and verification](DISTRIBUTION.md)
+
 ## Check the window
 
 1. On first launch, click a portrait and drag the preview to rotate. Click Choose. Right-click the desktop pet or press C to reopen. Escape cancels a new preview. Restart to check the last confirmed pet returns.
@@ -33,9 +35,9 @@ With the desktop pet focused, use these shortcuts.
 | Three quick taps | The pet pouts and turns away. |
 | F | Start a local 25-minute session. A small timer appears and the pet sits. A nod and startle may happen after 14–21 minutes. The dance starts the five-minute break. |
 
-During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Five minutes without interacting with the pet leads to a nap during ordinary desktop use. Automatic activity choices exclude the last selection. Surprises are spaced 90–240 seconds apart after the first one.
+During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, choose End focus / break from the tray or use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Five minutes without interacting with the pet leads to a nap during ordinary desktop use. Automatic activity choices exclude the last selection. Surprises are spaced 90–240 seconds apart after the first one.
 
-Outside focus, the transparent window can still intercept clicks outside the pet. Cursor coordinates are used locally for gaze and dragging. The selected pet ID and height are saved locally. No telemetry is implemented.
+On Windows the rendered silhouette defines the clickable area outside focus. The tray can lock the entire overlay. Cursor coordinates are used locally for gaze and dragging. The selected pet ID, height, screen preference, parking, click lock and shortcut are saved locally. The task bookmark lives in memory until consumed, cleared or closed. No telemetry is implemented.
 
 ## Development
 
