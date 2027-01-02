@@ -1,17 +1,19 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3000";
+// Never test an older preview or development server left running on port 3000.
+const baseURL = "http://127.0.0.1:3100";
 export default defineConfig({
   testDir: "./tests",
   timeout: 90000,
   workers: 2,
   use: { baseURL, reducedMotion: "reduce", screenshot: "only-on-failure" },
   webServer: {
-    command: "npm run start -- --hostname 127.0.0.1 --port 3000",
+    command: "npm run start -- --hostname 127.0.0.1 --port 3100",
     url: baseURL,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
   },
   projects: [
+    { name: "assets", testMatch: "**/assets.check.mjs" },
     {
       name: "desktop",
       use: {

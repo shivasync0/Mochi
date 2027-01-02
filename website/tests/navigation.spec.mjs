@@ -39,6 +39,9 @@ test("both themes, internal links and portrait mode on every page", async ({
     ids = new Map();
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.protocol.startsWith("http") && url.origin !== baseURL)
+      errors.push("Unexpected external request to " + url.origin);
     if (/\.(glb|wav)(\?|$)/.test(r.url())) assets.push(r.url());
   });
   page.on("response", (r) => {

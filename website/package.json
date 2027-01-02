@@ -9,7 +9,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node --test tour.test.mjs",
-    "test:site": "playwright test"
+    "test:site": "playwright test",
+    "check:preview": "npm run build && npm test && npm run test:site"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^6.0.1",
