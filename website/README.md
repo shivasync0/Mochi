@@ -44,3 +44,14 @@ Visit [Features](http://localhost:3000/features) or use the link in the top navi
 Developer reactions to Git, builds and test results are marked Coming soon.
 
 [Desktop preview](../features.png) · [Dark mode](../features-dark.png) · [Phone preview](../features-phone.png)
+
+## How it works
+
+Open [How it works](http://localhost:3000/how-it-works) from the header or **Try the demo** near the bottom of Home. On a phone, open the menu next to the sound button. Select a numbered step or use **Next step**. Each demo ends on its last frame so you can pause, replay or move on at your own pace.
+
+1. **Download Mochi** shows the Windows download filling up in six seconds. The illustrated laptop is a simulation. The real button stays disabled until an approved release.
+2. **Choose your pet** lets you click a portrait on the laptop. Try Pip or Ember. The pet stays with you through the tour. Refresh to return to your gallery favorite.
+3. **Start a focus session** takes eight seconds to show 25 minutes of focus followed by a five-minute break. Pause, resize the window and resume. The pet should stay visible and the countdown should pick up where it paused.
+4. **Level up together** adds 30 example XP to the meter and advances from level 3 to 4. Use **Start over** to return to the first demo. The tour never writes XP or starts a desktop session.
+
+Try the moon and speaker controls. With reduced motion enabled, the player waits for **Play** and displays portraits. To run the timing tests, use `node --test tour.test.mjs` from this folder with Node 24.
