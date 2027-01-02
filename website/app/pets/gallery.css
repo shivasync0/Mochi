@@ -535,10 +535,14 @@ body:has(dialog[open]) {
   width: fit-content;
   border-radius: 12px;
 }
-.getWindows:disabled {
-  background: color-mix(in srgb, var(--teal) 11%, transparent);
-  color: var(--teal);
-  cursor: default;
+.getWindows:hover {
+  color: var(--paper);
+  text-decoration: underline;
+}
+.getWindows + span {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
 }
 @media (max-width: 520px) {
   .adoption {

@@ -44,12 +44,12 @@
   font-size: 17px;
   font-weight: 850;
 }
-.setup-actions .soon {
+.setup-actions .windows-beta {
   font-size: 18px;
   padding: 14px 22px;
   border-radius: 19px;
 }
-.setup-actions .soon:hover {
+.setup-actions .windows-beta:hover {
   color: white;
 }
 .setup-actions a:last-child:hover {
@@ -238,7 +238,7 @@
     justify-content: center;
   }
   .setup-actions,
-  .setup-actions .soon {
+  .setup-actions .windows-beta {
     font-size: 16px;
   }
   .setup-steps li {
@@ -262,7 +262,7 @@
     gap: 6px;
     font-size: 15px;
   }
-  .setup-actions .soon {
+  .setup-actions .windows-beta {
     font-size: 15px;
     padding: 12px 14px;
   }

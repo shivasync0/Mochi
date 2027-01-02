@@ -396,15 +396,10 @@ function Viewer({
                   Check the Windows setup guide
                 </Link>
               </span>
-              {windowsDownload ? (
-                <a className="getWindows" href={windowsDownload}>
-                  Download for Windows
-                </a>
-              ) : (
-                <button type="button" disabled className="getWindows">
-                  Windows download · Coming soon
-                </button>
-              )}
+              <a className="getWindows" href={windowsDownload}>
+                Download Windows beta
+              </a>
+              <span>Windows x64 · Signed with a test certificate</span>
             </>
           ) : (
             <span>

@@ -8,6 +8,9 @@ const profiles = JSON.parse(
 );
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const paths = ["/", "/features", "/pets", "/how-it-works", "/setup"];
+const releases = "https://github.com/shivasync0/Mochi/releases";
+const beta = releases + "/tag/v0.1.3";
+const installer = releases + "/download/v0.1.3/Mochi_0.1.3_x64-setup.exe";
 
 async function checkAccessibility(page) {
   const issues = await page.evaluate(async () => {
@@ -57,7 +60,11 @@ test("both themes, internal links and portrait mode on every page", async ({
       path,
     );
     if (["/", "/setup", "/how-it-works"].includes(path)) {
-      await expect(page.locator("button.soon")).toBeDisabled();
+      const download = page.getByRole("link", { name: "Download beta", exact: true });
+      await expect(download).toBeVisible();
+      await expect(download).toHaveAttribute("href", installer);
+      await expect(page.locator(".beta-details a")).toHaveAttribute("href", beta);
+      await expect(page.locator(".beta-details")).toContainText("Test signature");
     }
     await page.addScriptTag({ path: axe });
     await page.evaluate(() => document.fonts.ready);
@@ -89,6 +96,7 @@ test("both themes, internal links and portrait mode on every page", async ({
   for (const href of links) {
     const url = new URL(href);
     if (url.origin !== baseURL) {
+      if ([installer, beta].includes(href)) continue;
       expect(url.origin).toMatch(
         /^https:\/\/(support|developer)\.microsoft\.com$/,
       );
@@ -143,7 +151,8 @@ test("all pet handoffs offer setup help and keep browser favorites local", async
     const link = page.locator("a.favorite");
     await expect(link).toHaveAttribute("href", "mochi://pet/" + id);
     await tryHandoff(link);
-    await expect(page.locator(".getWindows")).toBeDisabled();
+    await expect(page.locator(".getWindows")).toHaveAttribute("href", installer);
+    await expect(page.locator(".launchInfo")).toContainText("test certificate");
     await expect(page.locator(".setupHelp")).toHaveAttribute(
       "href",
       "/setup#troubleshooting",

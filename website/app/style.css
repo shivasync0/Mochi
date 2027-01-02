@@ -81,7 +81,7 @@ header {
 .logo,
 h1,
 h2,
-.soon,
+.windows-beta,
 .hello,
 .roster b {
   font-family: "Fredoka Variable", sans-serif;
@@ -162,7 +162,7 @@ p {
   margin: 25px 0 32px;
   font-size: clamp(17px, 1.5vw, 22px);
 }
-.actions a,
+.actions a:not(.windows-beta),
 #start a {
   font-size: 17px;
   color: var(--teal);
@@ -172,7 +172,10 @@ p {
 #start a:hover {
   text-decoration: underline;
 }
-.soon {
+.windows-beta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-size: 20px;
   padding: 16px 26px;
   border-radius: 22px;
@@ -181,6 +184,22 @@ p {
   box-shadow:
     0 5px #084f47,
     0 10px 18px #71402224;
+}
+a.windows-beta:hover {
+  color: white;
+  background: #085f56;
+}
+.beta-details {
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  text-wrap: balance;
+}
+.beta-details a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .character {
   position: absolute;
@@ -331,7 +350,7 @@ h2 {
   .actions {
     gap: 16px;
   }
-  .soon {
+  .windows-beta {
     font-size: 17px;
     padding: 14px 18px;
   }
@@ -387,10 +406,10 @@ h2 {
     justify-content: center;
     gap: 18px;
   }
-  .actions a {
+  .actions a:not(.windows-beta) {
     font-size: 15px;
   }
-  .soon {
+  .windows-beta {
     padding: 13px 16px;
     gap: 8px;
   }
@@ -516,7 +535,7 @@ h2 {
   .actions {
     gap: 12px;
   }
-  .actions .soon {
+  .actions .windows-beta {
     padding-inline: 12px;
   }
   .copy p {

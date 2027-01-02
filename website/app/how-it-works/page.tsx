@@ -1,7 +1,7 @@
-import { ArrowRight, Download, Sparkle } from "lucide-react";
+import { ArrowRight, Sparkle } from "lucide-react";
 import Link from "next/link";
 import { brand } from "../brand";
-import { windowsDownload } from "../installer";
+import { BetaDetails, WindowsBeta } from "../WindowsBeta";
 import Study from "./Study";
 import Tour from "./Tour";
 import "./tour.css";
@@ -30,18 +30,13 @@ export default function HowItWorks() {
           <Study />
         </Tour>
         <div className="tour-links">
-          {windowsDownload ? (
-            <a className="soon" href={windowsDownload}>
-              <Download size={20} /> Download for Windows
-            </a>
-          ) : (
-            <button className="soon" disabled>
-              <Download size={20} /> Coming soon
-            </button>
-          )}
+          <WindowsBeta />
           <Link href="/pets">
             Meet the pets <ArrowRight size={19} />
           </Link>
+        </div>
+        <div className="text-center">
+          <BetaDetails />
         </div>
       </div>
     </section>

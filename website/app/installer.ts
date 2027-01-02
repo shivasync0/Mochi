@@ -1,10 +1,5 @@
-// Only a separately approved public build should set this. Never link test artifacts.
-const version = process.env.NEXT_PUBLIC_MOCHI_WINDOWS_VERSION;
-export const windowsDownload =
-  version && /^\d+\.\d+\.\d+$/.test(version)
-    ? "https://github.com/shivasync0/Mochi/releases/download/v" +
-      version +
-      "/Mochi_" +
-      version +
-      "_x64-setup.exe"
-    : null;
+// Pin the approved beta. GitHub's latest release is reserved for stable updates.
+const releases = "https://github.com/shivasync0/Mochi/releases";
+export const windowsVersion = "0.1.3";
+export const windowsRelease = `${releases}/tag/v${windowsVersion}`;
+export const windowsDownload = `${releases}/download/v${windowsVersion}/Mochi_${windowsVersion}_x64-setup.exe`;

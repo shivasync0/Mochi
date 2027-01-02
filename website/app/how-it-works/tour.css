@@ -221,12 +221,12 @@
 .tour-links button {
   gap: 9px;
 }
-.tour-links .soon {
+.tour-links .windows-beta {
   font-size: 18px;
   padding: 13px 23px;
   border-radius: 18px;
 }
-.tour-links .soon:hover {
+.tour-links .windows-beta:hover {
   color: white;
 }
 .tour-links a:last-child {
@@ -366,10 +366,10 @@
     flex-wrap: wrap;
   }
   .tour-links a:last-child,
-  .tour-links .soon {
+  .tour-links .windows-beta {
     font-size: 15px;
   }
-  .tour-links .soon {
+  .tour-links .windows-beta {
     padding: 12px 15px;
   }
   .tour-bar {

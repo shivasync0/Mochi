@@ -2,14 +2,13 @@ import {
   ArrowUp,
   CircleHelp,
   CirclePlay,
-  Download,
   Monitor,
   ListChecks,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { brand } from "../brand";
-import { windowsDownload } from "../installer";
+import { BetaDetails, WindowsBeta } from "../WindowsBeta";
 import { WindowsSetup } from "./Windows";
 import { Help } from "./Help";
 import GuideArt from "./GuideArt";
@@ -34,23 +33,17 @@ export default function SetupGuide() {
               Setup <em>guide</em>
             </h1>
             <p>
-              Install {brand} on Windows, choose a pet, and find quick fixes for
-              common setup issues.
+              The {brand} public beta uses a local test certificate. Windows
+              may show an unknown publisher warning. If setup is blocked,
+              leave your device protections in place.
             </p>
             <div className="setup-actions">
-              {windowsDownload ? (
-                <a className="soon" href={windowsDownload}>
-                  <Download size={20} /> Download for Windows
-                </a>
-              ) : (
-                <button className="soon" disabled>
-                  <Download size={20} /> Coming soon
-                </button>
-              )}
+              <WindowsBeta />
               <Link href="/how-it-works">
                 <CirclePlay size={21} /> Try the demo
               </Link>
             </div>
+            <BetaDetails />
           </div>
           <GuideArt />
         </div>
