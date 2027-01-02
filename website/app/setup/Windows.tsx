@@ -1,6 +1,6 @@
 import { AppWindow, Box, Monitor, Wifi } from "lucide-react";
 import { brand } from "../brand";
-import { windowsDownload } from "../installer";
+import { windowsDownload, windowsRelease, windowsVersion } from "../installer";
 
 export const webView =
   "https://developer.microsoft.com/en-us/microsoft-edge/webview2/";
@@ -16,40 +16,33 @@ export function WindowsSetup() {
           <li>
             <h3>Download the installer</h3>
             <p>
-              {windowsDownload ? (
-                <>
-                  Select <a href={windowsDownload}>Download for Windows</a> to
-                  get the x64 setup file.
-                </>
-              ) : (
-                <>
-                  The Windows download is coming soon. Once it’s available, get
-                  the x64 installer from this page.
-                </>
-              )}
+              Get the <a href={windowsDownload}>v{windowsVersion} beta installer</a>{" "}
+              (3.94 MiB). You can check its SHA-256 value against the{" "}
+              <a href={windowsRelease}>GitHub release</a>. No account needed.
             </p>
           </li>
           <li>
             <h3>Run setup</h3>
             <p>
-              Open the downloaded <b>.exe</b> file, choose an install folder and
-              select <b>Install</b>. Setup installs {brand} for your Windows
-              account.
+              If {brand} is running, quit it from the tray first. Open the
+              downloaded <b>.exe</b> and select <b>Install</b> to set it up
+              for your Windows account.
             </p>
           </li>
           <li>
             <h3>Choose your pet</h3>
             <p>
-              Open {brand} from Start. Pick a portrait, set{" "}
-              <b>Desktop height</b> and confirm your choice. For Pip, click{" "}
-              <b>Choose Pip</b>.
+              Open {brand} from Start. Pick a portrait, set <b>Desktop height</b>{" "}
+              and confirm. Choose the red panda for all 35 animation clips.
+              The five other pets have simpler animations in this beta.
             </p>
           </li>
           <li>
             <h3>Find the paw in your tray</h3>
             <p>
-              Click the orange paw near the clock. Try <b>Start focus</b> for a
-              25-minute session or <b>Stay here</b> to keep your pet in place.
+              Right-click your pet and try <b>Play</b>. For a 25-minute focus
+              session, click the orange paw near the clock and choose{" "}
+              <b>Start focus</b>.
             </p>
           </li>
         </ol>
@@ -97,8 +90,8 @@ export function WindowsSetup() {
               Internet access
             </dt>
             <dd>
-              Connect for setup, updates and new pets. The included pets work
-              offline.
+              Connect to download the installer and WebView2 if needed. The
+              included pets work offline.
             </dd>
           </div>
         </dl>
