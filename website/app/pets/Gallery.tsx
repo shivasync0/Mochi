@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { preferPortrait } from "../previewMode";
 import { windowsDownload } from "../installer";
@@ -76,7 +77,13 @@ export default function Gallery() {
             <span className="sr-only">Preview </span>
             <div className="portrait">
               <Sparkle fill="currentColor" />
-              <img src={p.portrait} alt="" />
+              <Image
+                src={p.portrait}
+                width={256}
+                height={256}
+                sizes="(max-width: 520px) 39vw, 256px"
+                alt=""
+              />
               {choice === p.id && (
                 <span className="chosen">
                   <Heart size={14} fill="currentColor" /> Your pick

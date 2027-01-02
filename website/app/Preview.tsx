@@ -8,19 +8,32 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [enabled, setEnabled] = useState(false);
   const [stage, setStage] = useState<Stage>();
   const [reaction, setReaction] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    if (preferPortrait()) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setVisible(entry.isIntersecting),
-    );
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let inView = false;
+    function update() {
+      // Keep the selected model between visits to the hero, but stop drawing.
+      if (preferPortrait()) setEnabled(false);
+      else if (inView) setEnabled(true);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      setVisible(inView);
+      update();
+    });
+    motion.addEventListener("change", update);
     observer.observe(canvas.current!);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", update);
+    };
   }, []);
   useEffect(() => {
-    if (!visible) return;
+    if (!enabled) return;
     let gone = false,
       renderer: Stage | undefined;
     import("./stage")
@@ -37,11 +50,17 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
       setStage(undefined);
       setLive(false);
     };
-  }, [visible]);
+  }, [enabled]);
   useEffect(() => {
-    if (visible) stage?.select(pet);
-  }, [stage, visible, pet]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+    stage?.visible(visible);
+  }, [stage, visible]);
+  useEffect(() => {
+    stage?.select(pet);
+  }, [stage, pet]);
+  useEffect(() => {
+    setReaction(false);
+    return () => clearTimeout(timer.current);
+  }, [pet]);
   function play() {
     stage?.react();
     sound("pet");
@@ -52,7 +71,12 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
   return (
     <button className="model" onClick={play}>
       <span className="sr-only">Play with {pet.name}. </span>
-      <img alt="" src={pet.portrait} style={{ opacity: live ? 0 : 1 }} />
+      <img
+        alt=""
+        src={pet.portrait}
+        fetchPriority="high"
+        style={{ opacity: live ? 0 : 1 }}
+      />
       <canvas ref={canvas} style={{ opacity: live ? 1 : 0 }} />
       <span className="hello">
         {reaction ? pet.dialogue.celebration[0] : "Hi, I’m " + pet.name + "!"}

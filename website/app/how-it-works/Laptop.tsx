@@ -1,3 +1,4 @@
+import Image from "next/image";
 import {
   Check,
   Coffee,
@@ -42,7 +43,13 @@ function Picker({
             data-highlight={i === hovering}
             onClick={() => choose(profile)}
           >
-            <img src={profile.portrait} alt="" />
+            <Image
+              src={profile.portrait}
+              width={80}
+              height={80}
+              sizes="80px"
+              alt=""
+            />
             {progress === 1 && i === picked && (
               <Check className="study-check" />
             )}

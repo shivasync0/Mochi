@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -180,7 +181,13 @@ function Demo({ card }: { card: Card }) {
         <div className="readout">
           <Readout id={card.id} progress={progress} />
         </div>
-        <img src={pet.portrait} alt="" />
+        <Image
+          src={pet.portrait}
+          width={240}
+          height={240}
+          sizes="(max-width: 520px) 42vw, 240px"
+          alt=""
+        />
         <Sparkles className="glitter" />
         {done && <b>{card.end}</b>}
       </div>

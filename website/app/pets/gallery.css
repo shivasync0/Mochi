@@ -98,6 +98,7 @@
   color: ivory;
 }
 .portrait img {
+  width: auto;
   height: 100%;
   max-height: clamp(190px, 16vw, 260px);
   transition: 0.3s;

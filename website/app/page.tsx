@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { windowsDownload } from "./installer";
 import { sound } from "../generated/engine/sounds";
 import { favorite } from "./favorite";
@@ -88,7 +89,13 @@ export default function Home() {
                 });
               }}
             >
-              <img src={p.portrait} loading="lazy" alt="" />
+              <Image
+                src={p.portrait}
+                width={170}
+                height={170}
+                sizes="(max-width: 767px) 28vw, 170px"
+                alt=""
+              />
               <b>{p.name}</b>
               <span>{p.species}</span>
               {i === index && <Check size={20} />}
