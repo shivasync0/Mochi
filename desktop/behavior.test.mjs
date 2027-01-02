@@ -480,3 +480,74 @@ test("a captured drag shakes, wobbles on landing, escalates, and resets after a 
   drag(rapid);
   assert.deepEqual(calls, ["land"]);
 });
+
+test("an hour on the desktop schedules real actions, a signature and two break bubbles without opening Play", async (t) => {
+  const { roam } = await import("./src/roam.ts");
+  const { context, notify } = await import("./src/presence.ts");
+  const { signatures, reminders } = await import("./src/living.ts");
+  const { duration } = await import("./art/motion.mjs");
+  const ctl = new AbortController();
+  t.after(() => ctl.abort());
+  await mockDesktop(t);
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(performance, "now", () => now);
+  let heartbeat;
+  window.setInterval = (callback, ms) => {
+    if (ms === 500) heartbeat = callback;
+    return 0;
+  };
+  const actions = [],
+    bubbles = [];
+  const record = (id) => actions.push({ id, now });
+  const stage = {
+    faceFront() {},
+    look() {},
+    clipDuration: (id) => duration[id] ?? 0,
+    clip: record,
+    play: record,
+    perform: record,
+    hasTail: () => true,
+    previewExpression() {},
+    walk(_direction, _speed, range, move, done) {
+      record("walk");
+      move(range);
+      done();
+    },
+  };
+  // Like Windows startup, the first work-context poll has not yet returned.
+  context.quiet = true;
+  await roam(
+    new EventTarget(),
+    stage,
+    68,
+    "mochi",
+    ctl.signal,
+    () => {},
+    undefined,
+    (line) => bubbles.push({ line, now }),
+  );
+  function run(ms) {
+    for (const end = now + ms; now < end;) {
+      now += 500;
+      t.mock.timers.tick(500);
+      heartbeat();
+    }
+  }
+  run(25000);
+  assert.equal(actions.length, 0);
+  context.quiet = false;
+  notify();
+  run(62 * minute);
+  assert.ok(actions.length > 150);
+  assert.ok(actions[0].now <= 45000);
+  assert.ok(actions.some(({ id }) => signatures.includes(id)));
+  assert.equal(bubbles.length, 4);
+  for (const i of [0, 2]) {
+    assert.ok(reminders.includes(bubbles[i].line));
+    assert.equal(bubbles[i + 1].line, "");
+    assert.equal(bubbles[i + 1].now - bubbles[i].now, 10000);
+  }
+  assert.notEqual(bubbles[0].line, bubbles[2].line);
+  assert.ok(actions.at(-1).now > bubbles.at(-1).now);
+});
