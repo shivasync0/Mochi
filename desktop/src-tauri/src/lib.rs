@@ -1,4 +1,5 @@
 mod links;
+mod awareness;
 mod context;
 mod scenery;
 mod outline;
@@ -9,6 +10,7 @@ mod updates;
 pub fn run() {
     tauri::Builder::default()
         .manage(scenery::Layer::default())
+        .manage(awareness::Sessions::default())
         .on_window_event(scenery::follow)
         .manage(updates::Download::default())
         .manage(links::Pending::default())

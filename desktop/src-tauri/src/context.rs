@@ -1,9 +1,10 @@
-// Never read keystrokes, titles, screenshots, process names or document contents.
+// Window geometry does not require access to app names or titles.
 #[derive(serde::Serialize)]
 pub struct WorkContext {
     idle_ms: u32,
     quiet: bool,
     edge: Option<[i32; 4]>,
+    signals: crate::awareness::Signals,
 }
 
 #[cfg(windows)]
@@ -23,7 +24,7 @@ fn covers_monitor(window: [i32; 4], screen: [i32; 4]) -> bool {
 }
 
 #[cfg(windows)]
-fn desktop_surface(win: windows_sys::Win32::Foundation::HWND) -> bool {
+pub(crate) fn desktop_surface(win: windows_sys::Win32::Foundation::HWND) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetClassNameW, GetDesktopWindow, GetShellWindow,
     };
@@ -41,11 +42,17 @@ fn desktop_surface(win: windows_sys::Win32::Foundation::HWND) -> bool {
 }
 
 #[tauri::command]
-pub fn work_context(window: tauri::WebviewWindow) -> WorkContext {
+pub fn work_context(
+    window: tauri::WebviewWindow,
+    sessions: tauri::State<'_, crate::awareness::Sessions>,
+    apps: Option<bool>,
+    power: Option<bool>,
+) -> WorkContext {
     let mut state = WorkContext {
         idle_ms: u32::MAX,
         quiet: true,
         edge: None,
+        signals: Default::default(),
     };
     #[cfg(windows)]
     unsafe {
@@ -79,6 +86,10 @@ pub fn work_context(window: tauri::WebviewWindow) -> WorkContext {
         }
         let remote = GetSystemMetrics(SM_REMOTESESSION) != 0;
         let mut win = GetForegroundWindow();
+        if window.label() == "main" {
+            state.signals =
+                crate::awareness::sample(&sessions, apps == Some(true), power == Some(true), win);
+        }
         // Opening the test menu or petting Mochi gives the pet focus. Find the
         // application immediately behind it, skipping palettes and tool windows.
         if window.hwnd().is_ok_and(|own| own.0 == win) {
