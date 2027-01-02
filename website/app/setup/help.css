@@ -1,0 +1,155 @@
+.setup-jumps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  padding: 11px 0;
+}
+.setup-jumps a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 0;
+  font-weight: 850;
+  font-size: 17px;
+  color: var(--teal);
+}
+.setup-jumps a + a {
+  border-left: 1px solid var(--line);
+}
+.setup-jumps a:hover {
+  color: var(--accent);
+}
+.setup-help {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(36px, 6vw, 90px);
+  border-top: 1px solid var(--line);
+  padding: 48px 0;
+}
+.setup-help h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.setup-help h2 svg {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+}
+.setup-help section + section h2 svg {
+  color: var(--teal);
+}
+.setup-help details {
+  border-bottom: 1px solid var(--line);
+}
+.setup-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 820;
+  line-height: 1.35;
+  list-style: none;
+  min-height: 70px;
+  padding: 18px 2px;
+}
+.setup-help summary::-webkit-details-marker {
+  display: none;
+}
+.setup-help summary:hover,
+.setup-help details[open] summary {
+  color: var(--teal);
+}
+.setup-help summary svg {
+  flex: none;
+  color: var(--teal);
+}
+.setup-help details[open] summary svg {
+  transform: rotate(180deg);
+}
+.setup-help details p {
+  padding: 0 10px 22px 2px;
+  font-size: 16px;
+}
+.setup-help kbd {
+  white-space: nowrap;
+  font:
+    800 14px "Nunito Variable",
+    sans-serif;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--card);
+}
+.setup-top {
+  display: flex;
+  justify-content: center;
+}
+.setup-top a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+  font-weight: 850;
+}
+.setup-top a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 950px) {
+  .setup-jumps a {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .setup-help summary {
+    font-size: 17px;
+  }
+}
+@media (max-width: 800px) {
+  .setup-jumps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .setup-jumps a:nth-child(3) {
+    border: 0;
+  }
+  .setup-jumps a {
+    min-height: 44px;
+    justify-content: flex-start;
+    padding-left: min(5vw, 32px);
+  }
+  .setup-help {
+    grid-template-columns: 1fr;
+    gap: 38px;
+    padding: 32px 0;
+  }
+  .setup-help h2 {
+    margin-bottom: 6px;
+    gap: 10px;
+  }
+  .setup-help summary {
+    min-height: 60px;
+  }
+}
+@media (max-width: 440px) {
+  .setup-jumps a {
+    padding-left: 10px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .setup-jumps a:nth-child(odd) {
+    padding-left: 3px;
+  }
+  .setup-jumps svg {
+    width: 17px;
+  }
+}
+@media (max-width: 355px) {
+  .setup-jumps a {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
