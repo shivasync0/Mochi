@@ -20,7 +20,7 @@ $updates=Get-MochiTestKey 'update'
 $env:MOCHI_PACK_PUBLIC_KEY=(Get-Content -Raw "$packs.pub").Trim()
 $env:MOCHI_TEST_PACKS=$out
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH=$packs
-$env:TAURI_SIGNING_PRIVATE_KEY=''
+$env:TAURI_SIGNING_PRIVATE_KEY=$null
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''
 foreach($pet in Get-ChildItem ../shared/characters -Directory){
  if(Test-Path -LiteralPath (Join-Path $pet.FullName 'config.json')){
@@ -28,7 +28,7 @@ foreach($pet in Get-ChildItem ../shared/characters -Directory){
    if($LASTEXITCODE){throw "Pack signing failed for $($pet.Name)"}
  }
 }
-$env:TAURI_SIGNING_PRIVATE_KEY_PATH=''
+$env:TAURI_SIGNING_PRIVATE_KEY_PATH=$null
 $env:TAURI_SIGNING_PRIVATE_KEY=$updates
 Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1"
 $cert=Get-ChildItem Cert:\CurrentUser\My | Where-Object {$_.Subject -eq 'CN=Mochi Local Test Only' -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date)} | Select-Object -First 1
