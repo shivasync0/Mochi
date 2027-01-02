@@ -1,0 +1,34 @@
+import { defineConfig } from "@playwright/test";
+
+const baseURL = "http://127.0.0.1:3000";
+export default defineConfig({
+  testDir: "./tests",
+  timeout: 90000,
+  workers: 2,
+  use: { baseURL, reducedMotion: "reduce", screenshot: "only-on-failure" },
+  webServer: {
+    command: "npm run start -- --hostname 127.0.0.1 --port 3000",
+    url: baseURL,
+    reuseExistingServer: true,
+  },
+  projects: [
+    {
+      name: "desktop",
+      use: {
+        browserName: "chromium",
+        channel: process.platform === "win32" ? "msedge" : undefined,
+        launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+        viewport: { width: 1366, height: 850 },
+      },
+    },
+    {
+      name: "phone",
+      use: {
+        browserName: "webkit",
+        isMobile: true,
+        hasTouch: true,
+        viewport: { width: 390, height: 844 },
+      },
+    },
+  ],
+});

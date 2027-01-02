@@ -8,3 +8,5 @@ generated/
 public/characters/
 
 /public/sounds/
+/test-results/
+/playwright-report/
