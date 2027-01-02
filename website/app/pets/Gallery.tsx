@@ -1,4 +1,5 @@
 "use client";
+import { preferPortrait } from "../previewMode";
 import { windowsDownload } from "../installer";
 import type { Mood } from "../../generated/engine/face";
 import { useEffect, useRef, useState } from "react";
@@ -147,17 +148,7 @@ function Viewer({
   const point = useRef({ x: 0, y: 0 });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    const device = navigator as Navigator & {
-      deviceMemory?: number;
-      connection?: { saveData?: boolean };
-    };
-    if (
-      !force &&
-      ((device.deviceMemory ?? 8) <= 2 ||
-        (navigator.hardwareConcurrency || 8) <= 2 ||
-        device.connection?.saveData ||
-        matchMedia("(prefers-reduced-motion:reduce)").matches)
-    ) {
+    if (!force && preferPortrait()) {
       setStatus("still");
       return;
     }

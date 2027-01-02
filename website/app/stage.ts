@@ -44,6 +44,7 @@ export function start(
   return {
     select: (p?: Character) => select(p),
     play: view.play,
+    visible: view.visible,
     rotate: view.rotate,
     carry: view.carry,
     drop: view.drop,

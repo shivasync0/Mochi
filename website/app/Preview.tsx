@@ -1,4 +1,5 @@
 "use client";
+import { preferPortrait } from "./previewMode";
 import { sound } from "../generated/engine/sounds";
 import { useEffect, useRef, useState } from "react";
 import type { Character } from "../generated/pets/catalog";
@@ -11,17 +12,7 @@ export function Preview({ pet }: { pet: Character & { portrait: string } }) {
   const [reaction, setReaction] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
-    const device = navigator as Navigator & {
-      deviceMemory?: number;
-      connection?: { saveData?: boolean };
-    };
-    if (
-      (device.deviceMemory ?? 8) <= 2 ||
-      (device.hardwareConcurrency || 8) <= 2 ||
-      device.connection?.saveData ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
+    if (preferPortrait()) return;
     const observer = new IntersectionObserver(([entry]) =>
       setVisible(entry.isIntersecting),
     );
