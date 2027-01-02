@@ -10,7 +10,7 @@ Right-click the pet or press **C** while it has keyboard focus, then select **Pl
 
 ### If nothing happens on Windows
 
-1. Hover over the orange paw in the Windows tray. The updated build shows **Mochi 0.1.2**. If an older instance owns the tray, quit it before running the new installer. Only one instance can be active. An ordinary launch of a second executable leaves the running version in place.
+1. Hover over the orange paw in the Windows tray. The updated build shows **Mochi 0.1.3**. If an older instance owns the tray, quit it before running the new installer. Only one instance can be active. An ordinary launch of a second executable leaves the running version in place.
 2. Choose the red panda. The other pets have fewer model clips. Return to the floating pet so its activity clock runs. If needed, unlock clicks, allow roaming and end focus in the tray. Leave screen sharing mode on during a call. For testing, use a normal window after the call.
 3. Open **Play → Moments → Chai stall**, then **Play → Try a shake**. These play immediately. The automatic scheduler spaces rare moments over 30–50 eligible minutes. Shake reactions require dragging back and forth or using the preview.
 4. Choose **Play → Rest → Break reminder**. Reopen it to see the next message. Timed and manual reminders share all seven lines, and only the last line number is saved for rotation. **Done** on a preview preserves active minutes. **Later** requests a five-minute snooze. A real break reminder is due after 30 active minutes by default.
@@ -20,6 +20,29 @@ To check Windows detection, maximize a work window with the taskbar visible and 
 Select Mochi. In the chooser, use the sliders icon for Activity, break reminders, volume, mute and screen sharing mode. These choices save on this PC. The default is Normal activity, 30 active minutes and muted sound. Sound uses three original short recordings in `public/effects`. Only one can start in any five-second period.
 
 For developers, **Ctrl+Shift+D** still opens Moment rehearsal while the pet or chooser has keyboard focus. This diagnostic menu also lists unsupported actions as disabled.
+
+## Test context reactions on Windows
+
+Right-click the pet, choose **Activity settings** (sliders), then **Context reactions**. Detection starts off. Pick a row and use **Try on desktop** before enabling it. A preview closes the chooser and uses the displayed pet and size. It does not turn on app detection, consume the automatic cooldown or open another application. Previews that hide the pet bring it back after 2.4 seconds.
+
+For automatic reactions, turn on **Enable on this PC**, select the categories you want, and return to your floating pet. Open the target window in normal windowed mode first. Automatic greetings appear once when a matching window or tab category becomes active, with at least ten minutes between greetings for the same category during a run. Repeatedly switching back to the same open window does not restart a greeting. Full screen can interrupt the five-second bubble or skip it entirely.
+
+| Try this | What to check |
+| --- | --- |
+| Open Netflix, Prime Video or a player such as VLC | Mochi waves and hides. Close the player or leave the video tab, and the pet returns quietly. |
+| Open GitHub or GitHub Desktop | A five-second greeting comes before a walk to the nearest bottom corner. Try the preview twice to check line rotation. |
+| Open a code editor | Mochi sits quietly after moving aside. Try a low battery preview separately. |
+| Visit Stack Overflow or YouTube | Each site has its own line. Enter full screen to interrupt the greeting. |
+| Open Meet or Zoom | Mochi hides without a bubble or sound. Closing the window or leaving the recognized tab restores it. |
+| Open a recognized game, such as CS2, Valorant or Minecraft | A windowed start gets a good-luck message. Full-screen launches skip the greeting. |
+| Open Word, Google Docs or a PDF | The red panda settles in the corner, raises its paws, puts on glasses and studies. |
+| Try low battery or late night | The automatic triggers are 20% or lower on battery power and 11 pm to 5 am local time. Use previews to test without changing the battery or clock. |
+
+Edit the text inside a category. One non-empty line per row gives a rotation. **Restore defaults** restores the built-in messages. Calls are always silent. Disable **Enable on this PC** to stop foreground detection. When only battery or night is enabled, no application name or title is needed.
+
+Matching happens locally in the Windows process. It checks the foreground executable, and only reads a temporary title for browser, hosted app and Java game identification. The app sends no title to the front end, writes no title to disk and never captures the screen or reads page contents. To track a window closing, the detector keeps a handle, process ID and category in memory. It saves only preferences and user-edited lines for this feature.
+
+Recognition depends on app names and available title labels. It cannot reliably identify every game, private tab, background meeting or individual screen share. A tab changing category can look like a closing tab. Use the tray's **Screen sharing mode** before presenting or sharing a tab. That switch pauses sounds, bubbles and play.
 
 ## Optional browser rehearsal
 
@@ -58,10 +81,12 @@ The source file is [Mochi's model](../shared/characters/mochi/model.glb). These 
 
 ## Artist handoff
 
-The model now has **33 clips**. The 24 additions below are separate exported skeletal clips. The source performances are in [encore.mjs](art/encore.mjs) and [stories.mjs](art/stories.mjs). The matching [3D props](src/meshes.ts) are original runtime meshes. An artist replacing the model should retain the names and timings below. Use in-place animation for screen travel. Preserve the existing root, skeleton, shoulder and hip pivots and foot plane. The app drives desktop movement.
+The model now has **35 clips**. The 26 additions below are separate exported skeletal clips. The source performances are in [encore.mjs](art/encore.mjs) and [stories.mjs](art/stories.mjs). The matching [3D props](src/meshes.ts) are original runtime meshes. An artist replacing the model should retain the names and timings below. Use in-place animation for screen travel. Preserve the existing root, skeleton, shoulder and hip pivots and foot plane. The app drives desktop movement.
 
 | Added clip | Seconds | Animation and props |
 | --- | ---: | --- |
+| wave | 3.1 | Shift weight, raise one forepaw and wave with a delayed wrist movement. Return to the standing pose. |
+| study | 5 | Sit, adjust glasses with the forepaws and lower the gaze. Hold the reading pose. Parent the rigid ReadingFrames group to Head and animate its scale from zero to one. The glasses have zero scale outside the clip. No new morph targets. |
 | pillow_fort | 7.2 | Alternate reaching paws, look up, duck at 3.8–4.5 s and peek out. Seven piped cushions including the top beam. |
 | balloon_leaf | 8 | Grip, ascend, startle at 3.2 s, hold the leaf at 3.5 s, brace and land near 6.9 s. Balloon, knot, string, fragments, ribbed leaf and two lines. |
 | chai_stall | 7.5 | Pour around 2.3 s, serve at 4.2 s, look surprised and accept the cup back at 6.2 s. Awning, wood counter, CHAI sign, teapot, pouring stream, cup and steam. |

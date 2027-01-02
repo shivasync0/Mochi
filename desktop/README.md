@@ -14,6 +14,10 @@ Right-click your pet and select **Play**, or use **Play with your pet…** in th
 
 Mochi has nine **Moments**, 15 **Moves**, nine **Faces** and seven **Rest** options. **Try a shake** plays the reaction hands-free. **Focus · 25 min** starts a real session. Use the speaker and slider for sound. The menu shows only actions supported by the current pet. Unpark your pet in the tray to unlock travel actions.
 
+## Context reactions
+
+Right-click the pet, open **Activity settings → Context reactions** and select a category. Use **Try on desktop** to preview it with detection off. Automatic reactions are opt-in. [Read the Windows test checklist and privacy notes](MOMENTS.md#test-context-reactions-on-windows).
+
 ## Browser rehearsal
 
 Run `npm run playroom` from this folder to try a drag, shake or any of the nine moments at [127.0.0.1:1426/?play](http://127.0.0.1:1426/?play). This development page uses a card as the window edge. The public website runs separately on port 3000.

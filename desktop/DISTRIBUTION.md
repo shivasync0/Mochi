@@ -40,7 +40,7 @@ The first native build can take several minutes. The script uses SignTool from t
 Run the setup file once to install for the current Windows account. After installation, use these checks from the desktop folder to inspect the local signatures and registration.
 
 ```powershell
-$setup = '.\src-tauri\target\release\bundle\nsis\Mochi_0.1.2_x64-setup.exe'
+$setup = '.\src-tauri\target\release\bundle\nsis\Mochi_0.1.3_x64-setup.exe'
 $app = "$env:LOCALAPPDATA\Mochi\mochi.exe"
 Get-AuthenticodeSignature -FilePath $setup,$app |
   Select-Object Path, StatusMessage, @{Name='Signer';Expression={$_.SignerCertificate.Thumbprint}}

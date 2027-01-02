@@ -113,9 +113,15 @@ for (const clip of animations) {
   const seam = Math.max(...capture().map((n, i) => Math.abs(n - first[i])));
   console.log(clip.name, "contact", error.toFixed(6), "seam", seam.toFixed(5));
   if (
-    !["sit", "study", "sleep", "wake", "tail_hug", "belly_up", "sitting_nap"].includes(
-      clip.name,
-    )
+    ![
+      "sit",
+      "study",
+      "sleep",
+      "wake",
+      "tail_hug",
+      "belly_up",
+      "sitting_nap",
+    ].includes(clip.name)
   )
     assert.ok(seam < 0.001);
   assert.ok(error < 0.002);
