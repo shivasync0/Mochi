@@ -75,6 +75,17 @@ for (const clip of animations) {
     mixer.setTime(u * clip.duration);
     scene.updateMatrixWorld(true);
     if (i === 0) first = capture();
+    if (i === 0 || i === frames || (clip.name === "wobble" && i === 60)) {
+      for (const side of ["L", "R"]) {
+        const spiral = scene.getObjectByName("Spiral_" + side);
+        assert.ok(spiral?.isMesh);
+        assert.equal(spiral.parent.name, "Eye_" + side);
+        assert.equal(
+          spiral.scale.x,
+          clip.name === "wobble" && i === 60 ? 1 : 0,
+        );
+      }
+    }
     if (clip.name === "walk") {
       for (const fore of [false, true])
         for (const side of ["L", "R"]) {

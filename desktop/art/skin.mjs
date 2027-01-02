@@ -212,5 +212,28 @@ export function skin() {
     rig.add(mesh);
     mesh.bind(skeleton, new T.Matrix4());
   }
+
+  // Tiny gold spirals follow the real iris joints. They are folded to zero
+  // size in every pose except wobble, so normal eye shading stays intact.
+  for (const [s, d] of sides) {
+    const points = Array.from({ length: 57 }, (_, i) => {
+      const a = (i / 56) * 3.95 * Math.PI,
+        radius = 0.012 + (0.16 * i) / 56;
+      return new V(d * radius * Math.cos(a), radius * Math.sin(a), 0);
+    });
+    const spiral = new T.Mesh(
+      new T.TubeGeometry(new T.CatmullRomCurve3(points), 64, 0.022, 6, false),
+      new T.MeshStandardMaterial({
+        color: 0xffe591,
+        emissive: 0xffb839,
+        emissiveIntensity: 0.54,
+        roughness: 0.54,
+      }),
+    );
+    spiral.name = "Spiral_" + s;
+    spiral.position.set(0, 0, 0.241);
+    spiral.scale.setScalar(0);
+    bones["Eye_" + s].add(spiral);
+  }
   return { rig, bones };
 }
