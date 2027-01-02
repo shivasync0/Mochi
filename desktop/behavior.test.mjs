@@ -161,7 +161,15 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
       native.push([cmd.split("|")[1], args.value]);
   });
   let timer;
-  await roam(canvas, stage, 68, controller.signal, (value) => (timer = value));
+  const prefs = { locked: false, parked: false, monitor: "" };
+  await roam(
+    canvas,
+    stage,
+    68,
+    controller.signal,
+    (value) => (timer = value),
+    prefs,
+  );
   const key = (k) =>
     window.dispatchEvent(Object.assign(new Event("keydown"), { key: k }));
   key("f");
@@ -186,15 +194,34 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
     ["set_ignore_cursor_events", false],
     ["set_always_on_top", true],
   ]);
-  const resume = ()=>window.dispatchEvent(new CustomEvent("mochi-control",{detail:"resume",cancelable:true}))
-  assert.equal(resume(),false)
-  assert.equal(timer.text,"Focus 25:00")
-  assert.equal(resume(),true)
+  const resume = () =>
+    window.dispatchEvent(
+      new CustomEvent("mochi-control", { detail: "resume", cancelable: true }),
+    );
+  assert.equal(resume(), false);
+  assert.equal(timer.text, "Focus 25:00");
+  assert.equal(resume(), true);
   now = 55 * minute;
   tick();
   assert.equal(timer, null);
   key("w");
   assert.equal(events.at(-1), "walk");
+  const command = (detail) =>
+    window.dispatchEvent(new CustomEvent("mochi-control", { detail }));
+  prefs.parked = true;
+  command("park");
+  const n = events.length;
+  key("w");
+  assert.equal(events.length, n);
+  prefs.locked = true;
+  command("lock");
+  command("focus");
+  command("focus");
+  assert.equal(timer, null);
+  assert.deepEqual(native.at(-2), ["set_ignore_cursor_events", true]);
+  prefs.locked = false;
+  command("lock");
+  assert.deepEqual(native.at(-2), ["set_ignore_cursor_events", false]);
 });
 
 test("a sniff pauses travel on a support phase and resumes without a step jump", () => {

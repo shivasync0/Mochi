@@ -54,6 +54,7 @@ export function hitRegion(
     ctx.globalCompositeOperation = "copy";
     ctx.drawImage(canvas, 0, 0, w, h);
     if (hud) {
+      ctx.globalCompositeOperation = "source-over";
       const box = hud.getBoundingClientRect();
       ctx.fillRect(box.x, box.y, box.width, box.height);
     }
