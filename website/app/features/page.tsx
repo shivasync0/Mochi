@@ -18,7 +18,7 @@ export default function Features() {
             Little steps, <em>big wins.</em>
           </h1>
           <p>
-            Try four ideas we’re building for {brand}. These short demos won’t
+            Try four features from the {brand} Windows beta. These demos won’t
             save progress or send notifications.
           </p>
         </div>

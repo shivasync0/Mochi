@@ -19,7 +19,7 @@ test("the four feature demos pause, resume, complete and replay", async ({
     "animation-play-state",
     "paused",
   );
-  const done = ["Break time!", "Level 4!", "Four in a row!", "One hour left!"];
+  const done = ["Break time!", "Level 4!", "Four in a row!", "Sip now, debug later."];
   for (const [i, label] of done.entries()) {
     const card = page.locator(".demo").nth(i);
     const control = card.locator("button");

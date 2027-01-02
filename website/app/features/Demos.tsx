@@ -50,10 +50,10 @@ const cards = [
     title: "Reminders",
     id: "reminder",
     pet: "pip",
-    text: "Get a friendly nudge before an assignment is due.",
+    text: "Get a gentle break reminder after 30 active minutes. You can change the interval.",
     icon: Bell,
     cue: "reminder",
-    end: "One hour left!",
+    end: "Sip now, debug later.",
     ms: 3800,
   },
 ] as const;
@@ -122,11 +122,11 @@ function Readout({ id, progress: p }: { id: Card["id"]; progress: number }) {
       <span>
         <Bell size={19} fill="#ffcb71" />
         {p >= 0.75
-          ? "4:00 PM"
-          : "3:" + Math.min(59, 55 + Math.floor(p * 6.66)) + " PM"}
+          ? "30 min"
+          : Math.min(29, 25 + Math.floor(p * 6.66)) + " min"}
       </span>
-      <strong>Lab report</strong>
-      <small>Due at 5 PM</small>
+      <strong>Water break</strong>
+      <small>Done · Later</small>
     </div>
   );
 }
