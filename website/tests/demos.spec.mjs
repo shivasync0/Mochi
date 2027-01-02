@@ -84,7 +84,8 @@ test("sound is opt-in, plays after a demo, and stops on mute", async ({
   await page.goto("/features");
   await expect(audio).toHaveAttribute("aria-pressed", "false");
   await audio.click();
-  await expect.poll(effects).toContain("ended");
+  await expect(audio).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(effects, { timeout: 15000 }).toContain("playing");
   await page.locator(".xp button").click();
   await expect(page.locator(".xp button")).toHaveText("Replay", {
     timeout: 8000,

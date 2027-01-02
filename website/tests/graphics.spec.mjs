@@ -34,6 +34,12 @@ test("a graphics interruption keeps the pet visible without reloading it", async
     );
     if (path === "/pets") await expect(page.locator(".moves")).toHaveCount(0);
     await extension.evaluate((ext) => ext.restoreContext());
+    // At the end of a step the tour deliberately copies the frame to a 2D canvas.
+    if (path === "/how-it-works") {
+      await expect(portrait).toHaveCSS("opacity", "0", { timeout: 15000 });
+      if ((await page.locator(".tour-play").getAttribute("title")) === "Replay")
+        await page.locator(".tour-play").click();
+    }
     await expect(canvas).toHaveCSS("opacity", "1");
     if (path === "/pets") await expect(page.locator(".moves")).toBeVisible();
     expect(models.length).toBe(before);

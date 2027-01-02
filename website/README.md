@@ -8,16 +8,44 @@ Use Node 24 and leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset for the pre-rele
 
 ```powershell
 npx playwright install webkit
-npm run build
-npm test
-npm run test:site
+npm run check:preview
 ```
 
-Playwright starts the production build at [127.0.0.1:3000](http://127.0.0.1:3000) or reuses an existing server. Stop any development server on that port before testing a fresh build. Failure screenshots go in `test-results`.
+This builds the site, runs the timing tests and starts a temporary production server on port 3100 for Playwright. Keep 3100 free. The tests refuse to reuse another server. Failure screenshots go in `test-results`. You can rerun the timing and browser tests against the same build with `npm test` and `npm run test:site`.
 
 - The browser tests cover all five routes, both themes, accessibility scans, portraits, live 3D, the four feature demos, the guided tour, sound and mute.
+- The suite compares served assets with `shared`, checks page loads for third-party requests, and temporarily interrupts WebGL to verify portrait fallback and recovery.
 - Tests check local link destinations and intercept `mochi://` launches so the installed app stays untouched. The suite checks Microsoft link origins. Open those external links separately to verify their destinations.
 - Before a release, also try the site on a phone. Check touch rotation, scrolling and speaker volume. The mobile tests use WebKit emulation and verify browser audio events.
+
+## Prepare a hosted preview
+
+Use the [Next.js Node.js server](https://nextjs.org/docs/app/getting-started/deploying#nodejs-server) with Node 24. A clean checkout needs both `website/` and its sibling `shared/` during the build. Set the working directory to `website/` and allow build access to the parent workspace. Include both folders in any build change filters.
+
+| Setting | Value |
+| --- | --- |
+| Install | `npm ci --include=dev` |
+| Build | `npm run build` |
+| Start | `npm start` |
+| Pre-release downloads | Leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset at build time |
+
+Keep the preview private. Serve the site at the origin root with the Next.js image optimizer available. Check that direct visits to `/pets` and `/setup#troubleshooting` work, and verify **Coming soon** before sharing any build. This setup requires no accounts, API keys or analytics.
+
+## Test on an Android phone over USB
+
+Start the production preview with `npm start -- --hostname 127.0.0.1 --port 3000` after building. On a trusted computer with [Android Platform Tools](https://developer.android.com/tools/adb) and one authorized USB device, run the following in a second terminal.
+
+```powershell
+adb reverse --no-rebind tcp:3101 tcp:3000
+```
+
+After the command succeeds, open [the USB preview](http://127.0.0.1:3101) in the phone browser. This keeps the computer's preview on loopback.
+
+1. Rotate a pet horizontally and scroll the preview vertically. Select **Picked up**, drag and release. Check that the pet lands and responds to another tap.
+2. Switch apps and return. Check that a pet or its portrait stays visible. Rotate the phone and check the close and sound buttons.
+3. Enable sound, play the XP demo and mute it. Confirm that the replay is silent. Turn on reduced motion and reload to check portrait mode.
+
+When done, [remove the mapping](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md) with `adb reverse --remove tcp:3101`. Only remove it if this test created it.
 
 ## Check the page
 
