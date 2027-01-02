@@ -1,3 +1,4 @@
+import { listen } from "@tauri-apps/api/event";
 import { preferences, useShell } from "./shell";
 import { hitRegion } from "./hit";
 import {
@@ -9,7 +10,7 @@ import {
 } from "./size";
 import { roam } from "./roam";
 import { useEffect, useRef, useState } from "react";
-import { isTauri } from "@tauri-apps/api/core";
+import { isTauri, invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { setSound, sound } from "../generated/engine/sounds";
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import { mountScene } from "../generated/engine/renderer";
 import { selection } from "../generated/pets/loader";
-import { pets, load } from "./registry";
+import { pets, load, customImage, resolvePet } from "./registry";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/nunito";
 import "./App.css";
@@ -47,6 +48,7 @@ const portraits = import.meta.glob<string>(
   },
 );
 const portrait = (id: string) =>
+  customImage(id) ||
   portraits["../generated/characters/" + id + "/portrait.webp"] ||
   portraits["../generated/characters/mochi/portrait.webp"];
 function initial() {
@@ -80,6 +82,8 @@ export default function App() {
   const [saved, setSaved] = useState(initial);
   const [index, setIndex] = useState(Math.max(0, saved));
   const [open, setOpen] = useState(saved < 0);
+  const [linkError, setLinkError] = useState(false);
+  const [requested, requestPet] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [warning, setWarning] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -88,6 +92,47 @@ export default function App() {
   const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
   useShell(open, !!timer, () => setOpen(true), stage);
   const pet = pets[index];
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    async function receive() {
+      if (!active) return;
+      const id = await invoke<string | null>("take_link");
+      if (id) requestPet(id);
+    }
+    const hook = listen("mochi-link", receive);
+    void hook.then(receive);
+    return () => {
+      active = false;
+      void hook.then((stop) => stop());
+    };
+  }, []);
+  // A link arriving during focus waits for the break. Reuse built-ins offline.
+  const busy = !!timer?.working;
+  useEffect(() => {
+    if (!requested || busy) return;
+    let cancelled = false;
+    void resolvePet(requested)
+      .then((i) => {
+        if (cancelled) return;
+        setLinkError(false);
+        confirm(i, height);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setOpen(true);
+        setLinkError(true);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          requestPet(null);
+          void invoke("show_pet");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [requested, busy, height]);
   useEffect(() => {
     try {
       const view = mountScene(canvas.current!);
@@ -166,16 +211,17 @@ export default function App() {
       setOpen(false);
     } else if (isTauri()) void getCurrentWindow().close();
   }
-  function confirm(i: number) {
+  function confirm(i: number, chosenHeight = draft) {
     try {
       localStorage.setItem(key, pets[i].id);
-      localStorage.setItem(sizeKey, String(draft));
+      localStorage.setItem(sizeKey, String(chosenHeight));
       setWarning(false);
     } catch {
       setWarning(true);
     }
     sound("finish");
-    setHeight(draft);
+    setDraft(chosenHeight);
+    setHeight(chosenHeight);
     setSaved(i);
     setIndex(i);
     setOpen(false);
@@ -346,6 +392,12 @@ export default function App() {
             Choose {pet.name}
           </button>
         </section>
+      )}
+      {linkError && (
+        <div role="alert">
+          Could not download or verify this pet. Your saved pet is unchanged.{" "}
+          <button onClick={() => setLinkError(false)}>OK</button>
+        </div>
       )}
       {warning && (
         <div role="alert">
