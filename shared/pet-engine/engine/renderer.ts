@@ -201,9 +201,10 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     frame = 0,
     elapsed = 0,
     last = performance.now();
+  let visible = true;
   let afterPaint: (() => void) | undefined;
   function draw(now: number) {
-    if (document.hidden || !pet) return;
+    if (!visible || document.hidden || !pet) return;
     if (desiredHeight && renderer.getPixelRatio() !== window.devicePixelRatio)
       resize();
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
@@ -419,6 +420,11 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
   }
   document.addEventListener("visibilitychange", pause);
   return {
+    visible(on: boolean) {
+      visible = on;
+      last = performance.now();
+      pause();
+    },
     onPaint(fn?: () => void) {
       afterPaint = fn;
     },

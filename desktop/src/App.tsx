@@ -1,3 +1,4 @@
+import { preferences, useShell } from "./shell";
 import { hitRegion } from "./hit";
 import {
   petHeight,
@@ -85,6 +86,7 @@ export default function App() {
   const stage = useRef<ReturnType<typeof mountScene> | null>(null);
   const choose = useRef<ReturnType<typeof selection> | null>(null);
   const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
+  useShell(open, !!timer, () => setOpen(true), stage);
   const pet = pets[index];
   useEffect(() => {
     try {
@@ -145,6 +147,7 @@ export default function App() {
             pet.walkSpeed,
             controller.signal,
             setTimer,
+            preferences,
           );
         }
       })

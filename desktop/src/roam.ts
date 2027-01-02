@@ -16,6 +16,7 @@ export async function roam(
   speed: number,
   signal: AbortSignal,
   setTimer: (s: ReturnType<typeof session>) => void,
+  prefs = { parked: false, locked: false },
 ) {
   const win = getCurrentWindow();
   const [monitor, size, pos] = await Promise.all([
@@ -98,7 +99,13 @@ export async function roam(
         nextPlay = Date.now() + 90000 + Math.random() * 150000;
         lastPlay = choice;
       }
-      run(choice);
+      run(
+        prefs.parked && ["walk", "chase", "peek", "dizzy"].includes(choice)
+          ? last === "sniff"
+            ? "survey"
+            : "sniff"
+          : choice,
+      );
     }, delay);
   }
   function nap() {
@@ -116,6 +123,10 @@ export async function roam(
   function run(activity: Activity, retry = true) {
     if (blocked() || sleeping) return;
     clearTimeout(schedule);
+    if (prefs.parked && ["walk", "chase", "peek", "dizzy"].includes(activity)) {
+      plan();
+      return;
+    }
     last = activity;
     const mid = (left + right) / 2;
     if (activity === "walk" || activity === "chase" || activity === "peek") {
@@ -176,7 +187,7 @@ export async function roam(
   async function quiet(on: boolean) {
     // Restore both properties on cancellation, even if one native call fails.
     const results = await Promise.allSettled([
-      win.setIgnoreCursorEvents(on),
+      win.setIgnoreCursorEvents(on || (!signal.aborted && prefs.locked)),
       win.setAlwaysOnTop(!on),
     ]);
     if (
@@ -236,6 +247,20 @@ export async function roam(
     sound("start");
     timerTick();
   }
+  window.addEventListener(
+    "mochi-control",
+    (e) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id === "focus") toggleTimer();
+      if (id === "lock") void quiet(working);
+      if (id === "park" && !blocked() && !sleeping) {
+        stage.faceFront();
+        plan();
+      }
+    },
+    { signal },
+  );
+  if (prefs.locked) void quiet(false);
   const tick = window.setInterval(timerTick, 500);
   function drop() {
     if (!holding) return;
@@ -393,7 +418,7 @@ export async function roam(
   signal.addEventListener("abort", () => {
     clearInterval(watch);
     clearInterval(tick);
-    if (start !== null) {
+    if (start !== null || prefs.locked) {
       working = false;
       void quiet(false);
       setTimer(null);
