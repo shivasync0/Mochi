@@ -1,10 +1,21 @@
+import {
+  availableMonitors,
+  primaryMonitor,
+  type Monitor,
+} from "@tauri-apps/api/window";
+import { displayId, destination } from "./screens";
 import { useEffect, useRef, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { mountScene } from "../generated/engine/renderer";
 import type { RefObject } from "react";
 
-type Settings = { locked: boolean; parked: boolean; hotkey: string };
+type Settings = {
+  locked: boolean;
+  parked: boolean;
+  monitor: string;
+  hotkey: string;
+};
 const key = "mochi.desktop.v1";
 function settings(): Settings {
   let value;
@@ -14,6 +25,7 @@ function settings(): Settings {
   return {
     locked: value?.locked === true,
     parked: value?.parked === true,
+    monitor: value?.monitor ?? "",
     hotkey: value?.hotkey ?? "Ctrl+Alt+H",
   };
 }
@@ -26,8 +38,41 @@ export function useShell(
 ) {
   const [visible, show] = useState(true);
   const [prefs, setPrefs] = useState({ ...preferences });
-  const handle = useRef<((id: string) => void)>(() => {});
+  const [screens, setScreens] = useState<{
+    list: Monitor[];
+    primary: Monitor | null;
+  }>({ list: [], primary: null });
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false,
+      last = "";
+    const refresh = async () => {
+      const [list, primary] = await Promise.all([
+        availableMonitors(),
+        primaryMonitor(),
+      ]);
+      const next = JSON.stringify([list, primary]);
+      if (disposed || last === next) return;
+      last = next;
+      setScreens({ list, primary });
+      window.dispatchEvent(
+        new CustomEvent("mochi-control", { detail: "screens" }),
+      );
+    };
+    void refresh();
+    const poll = setInterval(() => void refresh(), 5000);
+    return () => {
+      disposed = true;
+      clearInterval(poll);
+    };
+  }, []);
+  const handle = useRef<(id: string) => void>(() => {});
   handle.current = (id) => {
+    if (id.startsWith("screen-")) {
+      const i = Number(id.slice(7));
+      if (!screens.list[i]) return;
+      preferences.monitor = displayId(screens.list[i], i);
+    }
     switch (id) {
       case "chooser":
         if (!timer) open();
@@ -70,7 +115,28 @@ export function useShell(
   useEffect(() => {
     if (isTauri())
       void invoke("desktop_menu", {
-        panel: { chooser, timer, visible, ...prefs },
+        panel: {
+          chooser,
+          timer,
+          visible,
+          ...prefs,
+          screens: screens.list.map(
+            (m, i) =>
+              (destination(screens.list, prefs.monitor, screens.primary)
+                ?.name === m.name
+                ? "✓ "
+                : "") +
+              "Display " +
+              (i + 1) +
+              " · " +
+              m.size.width +
+              " × " +
+              m.size.height +
+              " · " +
+              Math.round(m.scaleFactor * 100) +
+              "%",
+          ),
+        },
       }).catch(console.error);
-  }, [chooser, timer, visible, prefs]);
+  }, [chooser, timer, visible, prefs, screens]);
 }

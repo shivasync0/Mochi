@@ -1,11 +1,14 @@
+import { bounds, destination } from "./screens.ts";
 import { minute, pick, session, touch, type Activity } from "./routine.ts";
 import { sound } from "../generated/engine/sounds.ts";
 import {
   currentMonitor,
+  availableMonitors,
+  primaryMonitor,
   cursorPosition,
   getCurrentWindow,
 } from "@tauri-apps/api/window";
-import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
 import type { mountScene } from "../generated/engine/renderer";
 
 type Player = ReturnType<typeof mountScene>;
@@ -16,7 +19,7 @@ export async function roam(
   speed: number,
   signal: AbortSignal,
   setTimer: (s: ReturnType<typeof session>) => void,
-  prefs = { parked: false, locked: false },
+  prefs = { parked: false, locked: false, monitor: "" },
 ) {
   const win = getCurrentWindow();
   const [monitor, size, pos] = await Promise.all([
@@ -25,14 +28,55 @@ export async function roam(
     win.outerPosition(),
   ]);
   if (!monitor || signal.aborted) return;
-  const { workArea, scaleFactor: dpi } = monitor;
-  const left = workArea.position.x,
-    top = workArea.position.y;
-  const right = Math.max(left, left + workArea.size.width - size.width);
-  const floor = Math.max(
-    top,
-    top + workArea.size.height - size.height + Math.round(size.height * 0.087),
+  let { left, top, right, floor, dpi } = bounds(
+    monitor,
+    size.width,
+    size.height,
   );
+  const logical = {
+    width: canvas.clientWidth || size.width / dpi,
+    height: canvas.clientHeight || size.height / dpi,
+  };
+  let revision = 0;
+  async function relocate() {
+    const id = ++revision;
+    const target = destination(
+      await availableMonitors(),
+      prefs.monitor,
+      await primaryMonitor(),
+    );
+    if (!target || signal.aborted || id !== revision) return;
+    if (holding || pressed || falling) {
+      window.setTimeout(() => {
+        if (!signal.aborted && id === revision) void relocate();
+      }, 300);
+      return;
+    }
+    const width = Math.round(logical.width * target.scaleFactor),
+      height = Math.round(logical.height * target.scaleFactor);
+    const next = bounds(target, width, height);
+    if (
+      next.left === left &&
+      next.right === right &&
+      next.floor === floor &&
+      next.dpi === dpi &&
+      next.top === top
+    )
+      return;
+    if (!sleeping && !working) stage.faceFront();
+    const ratio =
+      right === left ? 0.5 : clamp((x - left) / (right - left), 0, 1);
+    ({ left, top, right, floor, dpi } = next);
+    size.width = width;
+    size.height = height;
+    x = left + ratio * (right - left);
+    y = floor;
+    await move();
+    if (signal.aborted || revision !== id) return;
+    await win.setSize(new PhysicalSize(width, height));
+    if (!signal.aborted && revision === id) await move();
+    plan();
+  }
   const clamp = (v: number, min: number, max: number) =>
     Math.min(max, Math.max(min, v));
   let x = clamp(pos.x, left, right),
@@ -251,6 +295,7 @@ export async function roam(
     "mochi-control",
     (e) => {
       const id = (e as CustomEvent<string>).detail;
+      if (id === "screens" || id.startsWith("screen-")) void relocate();
       if (id === "focus") toggleTimer();
       if (id === "lock") void quiet(working);
       if (id === "park" && !blocked() && !sleeping) {
@@ -428,5 +473,6 @@ export async function roam(
     stage.faceFront();
   });
   void move();
+  if (prefs.monitor !== undefined && canvas.clientWidth) void relocate();
   plan();
 }

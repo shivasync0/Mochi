@@ -43,6 +43,7 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
 }
 #[derive(serde::Deserialize)]
 pub struct Panel {
+    screens: Vec<String>,
     chooser: bool,
     timer: bool,
     locked: bool,
@@ -132,6 +133,13 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
                     "Stay here"
                 },
             );
+        if !panel.screens.is_empty() {
+            let mut screens = SubmenuBuilder::new(&app, "Move to display");
+            for (i, label) in panel.screens.iter().enumerate() {
+                screens = screens.text(format!("screen-{i}"), label);
+            }
+            menu = menu.item(&screens.build().map_err(|e| e.to_string())?);
+        }
         if !panel.timer {
             menu = menu.text("chooser", "Settings · choose pet and size");
         }
