@@ -1,6 +1,6 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
-import { PawPrint, Moon, Sun, Volume2, VolumeX } from "lucide-react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { PawPrint, Menu, X, Moon, Sun, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { brand } from "./brand";
@@ -29,32 +29,69 @@ export function Site({ children }: { children: React.ReactNode }) {
 }
 function Header({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   const path = usePathname();
-  const features = path === "/features",
-    gallery = path === "/pets";
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(e: Event) {
+      if (!menu.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [open]);
   return (
     <header className="wrap flex items-center justify-between">
       <Link href="/" className="logo inline-flex items-center gap-2">
         <PawPrint size={36} fill="currentColor" />
         {brand}
       </Link>
-      <nav className="flex items-center gap-8" aria-label="Main">
-        <Link
-          href="/"
-          aria-current={!features && !gallery ? "page" : undefined}
+      <div
+        ref={menu}
+        className="siteLinks"
+        onKeyDown={(e) => {
+          if (open && e.key === "Escape") {
+            setOpen(false);
+            trigger.current?.focus();
+          }
+        }}
+      >
+        <button
+          ref={trigger}
+          className="theme shortNav"
+          aria-controls="main-links"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
         >
-          Home
-        </Link>
-        <Link href="/features" aria-current={features ? "page" : undefined}>
-          Features
-        </Link>
-        <Link href="/pets" aria-current={gallery ? "page" : undefined}>
-          Pets
-        </Link>
-        <Link href="/#start">How it works</Link>
-      </nav>
-      <div className="shortNav">
-        {!features && <Link href="/features">Features</Link>}
-        {!gallery && <Link href="/pets">Pets</Link>}
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav
+          id="main-links"
+          className="flex items-center gap-8"
+          aria-label="Main"
+          data-open={open}
+        >
+          {[
+            ["/", "Home"],
+            ["/features", "Features"],
+            ["/pets", "Pets"],
+            ["/how-it-works", "How it works"],
+          ].map(([href, title]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {title}
+            </Link>
+          ))}
+        </nav>
       </div>
       <div className="flex gap-2">
         <AudioButton />

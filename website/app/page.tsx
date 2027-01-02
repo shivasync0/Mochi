@@ -4,7 +4,14 @@ import { sound } from "../generated/engine/sounds";
 import { favorite } from "./favorite";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { ArrowDown, ArrowUp, Heart, Check, Sparkle } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Heart,
+  Check,
+  Sparkle,
+} from "lucide-react";
 import profiles from "../generated/profiles.json";
 import { brand } from "./brand";
 import { Preview } from "./Preview";
@@ -106,9 +113,14 @@ export default function Home() {
           choose a pet, and keep them on your desktop. Your pick stays on your
           device.
         </p>
-        <a href="#home" className="inline-flex items-center gap-2">
-          Back to the top <ArrowUp size={17} />
-        </a>
+        <div className="flex flex-wrap justify-center gap-6">
+          <Link href="/how-it-works" className="inline-flex items-center gap-2">
+            Try the demo <ArrowRight size={17} />
+          </Link>
+          <a href="#home" className="inline-flex items-center gap-2">
+            Back to the top <ArrowUp size={17} />
+          </a>
+        </div>
       </section>
     </>
   );
