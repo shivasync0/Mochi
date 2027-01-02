@@ -1,0 +1,279 @@
+.setup {
+  min-height: 100vh;
+  padding: clamp(106px, 8vw, 140px) 0 56px;
+  background: radial-gradient(
+    ellipse 70% 550px at 55% -60px,
+    var(--sky),
+    transparent
+  );
+}
+.setup .wrap {
+  max-width: 1100px;
+}
+.setup-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0 44px;
+}
+.setup h1 {
+  font-size: clamp(54px, 5.4vw, 74px);
+}
+.setup-intro p {
+  max-width: 450px;
+  margin: 16px 0 25px;
+  text-wrap: pretty;
+}
+.setup-actions,
+.setup-actions > * {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.setup-actions {
+  flex-wrap: wrap;
+  gap: 18px 26px;
+  color: var(--teal);
+  font-size: 17px;
+  font-weight: 850;
+}
+.setup-actions .soon {
+  font-size: 18px;
+  padding: 14px 22px;
+  border-radius: 19px;
+}
+.setup-actions .soon:hover {
+  color: white;
+}
+.setup-actions a:last-child:hover {
+  text-decoration: underline;
+}
+.setup section {
+  scroll-margin-top: 24px;
+}
+.setup h2 {
+  margin: 0;
+  font-size: clamp(30px, 2.75vw, 39px);
+}
+.setup section p,
+.setup dd {
+  color: var(--sub);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+.setup section a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 800;
+}
+.setup section a:hover {
+  color: var(--accent);
+}
+.setup b {
+  font-weight: 850;
+  color: var(--ink);
+}
+.setup-basics {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: start;
+  gap: clamp(42px, 6vw, 90px);
+  margin: 44px 0 58px;
+}
+.setup-steps {
+  counter-reset: step;
+}
+.setup-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 64px;
+  margin-top: 28px;
+}
+.setup-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffdbb6;
+  color: #9d3a1e;
+  font:
+    580 24px "Fredoka Variable",
+    sans-serif;
+}
+.setup-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 51px;
+  left: 21px;
+  height: calc(100% - 30px);
+  border-left: 3px dashed var(--line);
+}
+.setup-steps li:nth-child(2)::before {
+  color: #a63653;
+  background: #ffd8df;
+}
+.setup-steps li:nth-child(3)::before {
+  color: #0e675c;
+  background: #c0e9dc;
+}
+.setup-steps li:nth-child(4)::before {
+  color: #7547ae;
+  background: #e7d7ff;
+}
+.setup h3 {
+  font:
+    560 clamp(22px, 1.85vw, 26px)/1.2 "Fredoka Variable",
+    sans-serif;
+  letter-spacing: -0.015em;
+  margin-bottom: 5px;
+}
+.setup-specs {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: clamp(24px, 2.5vw, 36px);
+  box-shadow: 0 6px color-mix(in srgb, var(--line) 40%, transparent);
+}
+.setup-specs h2 {
+  font-size: clamp(26px, 2.35vw, 32px);
+}
+.setup-specs dl > div {
+  margin-top: 21px;
+}
+.setup-specs dt {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font-weight: 880;
+  line-height: 1.3;
+  font-size: 18px;
+}
+.setup-specs dt svg {
+  flex: none;
+  color: var(--teal);
+  width: 22px;
+  height: 22px;
+}
+.setup-specs dd {
+  margin: 4px 0 0 35px;
+  font-size: 16px;
+}
+.setup-platforms {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 24px;
+  font-size: 16px;
+  font-weight: 850;
+}
+.setup-platforms span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.setup-platforms strong {
+  margin-left: auto;
+  font-weight: 850;
+  font-size: 14px;
+  background: var(--paper);
+  color: var(--teal);
+  border-radius: 20px;
+  padding: 6px 14px;
+}
+@media (max-width: 950px) {
+  .setup-basics {
+    gap: 30px;
+    grid-template-columns: 1.15fr 1fr;
+  }
+  .setup-steps li {
+    padding-left: 54px;
+  }
+}
+@media (max-width: 800px) {
+  .setup {
+    padding: 86px 0 36px;
+  }
+  .setup .wrap {
+    max-width: 630px;
+  }
+  .setup-basics {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    margin: 32px 0 40px;
+  }
+  .setup-intro {
+    flex-direction: column;
+    text-align: center;
+    padding: 15px 0 25px;
+  }
+  .setup h1 {
+    font-size: clamp(43px, 11.6vw, 61px);
+  }
+  .setup-intro p {
+    font-size: 17px;
+    margin: 12px auto 18px;
+    text-wrap: balance;
+  }
+  .setup-actions {
+    justify-content: center;
+  }
+  .setup-actions,
+  .setup-actions .soon {
+    font-size: 16px;
+  }
+  .setup-steps li {
+    margin-top: 22px;
+  }
+  .setup-steps li:not(:last-child)::after {
+    height: calc(100% - 36px);
+  }
+  .setup section p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 460px) {
+  .setup-intro {
+    padding-top: 6px;
+  }
+  .setup-actions {
+    gap: 15px;
+  }
+  .setup-actions > * {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .setup-actions .soon {
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+  .setup-specs {
+    padding: 22px 18px;
+    border-radius: 23px;
+  }
+  .setup-specs dt {
+    font-size: 17px;
+    gap: 10px;
+  }
+  .setup-specs dd {
+    margin-left: 32px;
+  }
+  .setup-platforms {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .setup-platforms span + span {
+    padding-left: 8px;
+  }
+  .setup-platforms strong {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+}
