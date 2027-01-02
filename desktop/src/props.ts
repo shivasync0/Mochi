@@ -167,7 +167,7 @@ function flight(root: Parent) {
     [
       [0, 0.04, 0],
       [-0.06, -0.2, 0],
-      [-0.119, -0.49, 0],
+      [-0.21, -0.7, 0],
     ],
     0.008,
   );
@@ -179,7 +179,7 @@ function flight(root: Parent) {
       [
         [d * 0.39, -0.064, 0],
         [d * 0.29, -0.27, 0],
-        [d * 0.18, -0.53, 0],
+        [d * 0.18, -0.72, 0],
       ],
       0.006,
     );
@@ -286,9 +286,10 @@ function stall(root: Parent) {
       pour = pulse(t, 1.14, 2.33, 3.23);
     root.scale.setScalar(0.001 + build * (1 - end));
     awning.position.y = 0.26 * (1 - build);
-    pot.position.set(-0.28 + 0.27 * pour, 0.46 + 0.335 * pour, 0.08);
-    pot.rotation.z = -1.03 * pour;
-    tea.visible = pour > 0.74;
+    pot.position.set(0.4 - 0.055 * pour, 0.46 + 0.335 * pour, 0.08);
+    pot.scale.x = -1;
+    pot.rotation.z = 1.03 * pour;
+    tea.visible = pour > 0.86;
     const serve = ease(t, 3.35, 4.23),
       taken = ease(t, 4.39, 5.11),
       back = ease(t, 5.41, 6.15);

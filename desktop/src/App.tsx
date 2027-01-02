@@ -30,9 +30,6 @@ import {
 import { mountScene } from "../generated/engine/renderer";
 import { selection } from "../generated/pets/loader";
 import { pets, load, customImage, resolvePet } from "./registry";
-import "@fontsource-variable/fredoka";
-import "@fontsource-variable/nunito";
-import "./App.css";
 
 const sizeKey = "mochi.height.v1";
 function initialHeight() {

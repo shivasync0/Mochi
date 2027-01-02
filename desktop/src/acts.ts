@@ -170,7 +170,11 @@ export function acts(
     }
     if (id === "perch" || id === "climb" || id === "balloon_leaf") {
       original = p;
-      const side = p.x - p.left < p.right - p.x ? p.left : p.right;
+      // Only the transparent margins may cross a work-area edge.
+      const inset = id === "climb" ? p.width * 0.13 : 0;
+      const top = id === "climb" ? p.top - p.height * 0.16 : p.top;
+      const side =
+        p.x - p.left < p.right - p.x ? p.left - inset : p.right + inset;
       function place(now: number) {
         const t = (now - began) / 1000;
         if (signal.aborted || sensitive() || context.focus) {
@@ -179,7 +183,7 @@ export function acts(
         }
         let x = p.x,
           y = p.floor;
-        const height = p.floor - p.top;
+        const height = p.floor - top;
         if (id === "climb") {
           const edgeIn = smooth(t / 0.85) * (1 - smooth((t - 6.15) / 0.85));
           x += (side - x) * edgeIn;
@@ -201,15 +205,16 @@ export function acts(
         } else {
           const rise = smooth((t - 0.72) / 2.55),
             fall = smooth((t - 3.37) / 3.52);
-          y -= height * 0.74 * (rise - fall);
+          const headroom = Math.max(0, height - p.height * 0.56);
+          y -= Math.min(height * 0.74, headroom) * (rise - fall);
           x +=
             Math.sin(t * 2.4) *
             Math.min(54 * p.dpi, height * 0.1) *
             (rise - fall);
         }
         move(
-          Math.min(p.right, Math.max(p.left, x)),
-          Math.max(p.top, Math.min(p.floor, y)),
+          Math.min(p.right + inset, Math.max(p.left - inset, x)),
+          Math.max(top, Math.min(p.floor, y)),
         );
         if (t < seconds) frame = requestAnimationFrame(place);
       }
