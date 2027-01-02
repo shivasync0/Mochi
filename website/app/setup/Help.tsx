@@ -83,17 +83,17 @@ export function Help() {
         </Answer>
         <Answer question="Where are the special moves, sounds and reminders?">
           Choose the red panda, then right-click and select <b>Play</b> to try
-          nine signature moments and the shake preview. Sound starts muted.
-          Open <b>Activity settings</b> to change volume, activity level and
-          break reminders. Sounds stay quiet during focus.
+          nine signature moments and the shake preview. Sound starts muted. Open{" "}
+          <b>Activity settings</b> to change volume, activity level and break
+          reminders. Sounds stay quiet during focus.
         </Answer>
         <Answer question="Can my pet react to the app I’m using?">
           In <b>Activity settings → Context reactions</b>, select{" "}
-          <b>Try on desktop</b> to preview a reaction with detection off.
-          If you opt in, pick the categories you want. Recognition uses the
-          foreground app and sometimes its window title on this PC. Titles
-          are never saved or sent. Some calls or shared tabs may go undetected.
-          Select <b>Screen sharing mode</b> in the tray when presenting.
+          <b>Try on desktop</b> to preview a reaction with detection off. If you
+          opt in, pick the categories you want. Recognition uses the foreground
+          app and sometimes its window title on this PC. Titles are never saved
+          or sent. Some calls or shared tabs may go undetected. Select{" "}
+          <b>Screen sharing mode</b> in the tray when presenting.
         </Answer>
         <Answer question="How do I change my pet or its size?">
           Outside a session, right-click your pet or open <b>Settings</b> in the
@@ -106,10 +106,11 @@ export function Help() {
           on Windows.
         </Answer>
         <Answer question="How do I update the app?">
-          This beta updates manually. See the{" "}
-          <a href={windowsRelease}>release notes</a> for this build. For a
-          newer beta, quit {brand} from the paw menu before running the new
-          installer.
+          Coming from 0.1.3? Quit {brand} and run the new installer once. From
+          0.1.4, the app checks the beta feed at launch and every 12 hours. It
+          downloads verified updates automatically. Outside a focus session or
+          break, choose <b>Restart to update</b> in the paw menu. See the{" "}
+          <a href={windowsRelease}>release notes</a>.
         </Answer>
         <Answer question={"How do I uninstall " + brand + "?"}>
           Choose <b>Quit {brand}</b> from the paw menu. In Windows 11, open{" "}

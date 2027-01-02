@@ -8,9 +8,12 @@ const profiles = JSON.parse(
 );
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const paths = ["/", "/features", "/pets", "/how-it-works", "/setup"];
+const footerLinks = ["Feedback", "Bug%20report"].map(
+  (title) => "https://github.com/shivasync0/Mochi/issues/new?title=" + title,
+);
 const releases = "https://github.com/shivasync0/Mochi/releases";
-const beta = releases + "/tag/v0.1.3";
-const installer = releases + "/download/v0.1.3/Mochi_0.1.3_x64-setup.exe";
+const beta = releases + "/tag/v0.1.4";
+const installer = releases + "/download/v0.1.4/Mochi_0.1.4_x64-setup.exe";
 
 async function checkAccessibility(page) {
   const issues = await page.evaluate(async () => {
@@ -51,20 +54,32 @@ test("both themes, internal links and portrait mode on every page", async ({
     if (r.status() >= 400) errors.push(r.url());
   });
 
-  for (const path of paths) {
+  for (const path of [...paths, "/privacy"]) {
     const response = await page.goto(path);
     expect(response.status()).toBe(200);
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator('nav a[aria-current="page"]')).toHaveAttribute(
-      "href",
-      path,
-    );
+    if (path !== "/privacy")
+      await expect(page.locator('nav a[aria-current="page"]')).toHaveAttribute(
+        "href",
+        path,
+      );
     if (["/", "/setup", "/how-it-works"].includes(path)) {
-      const download = page.getByRole("link", { name: "Download beta", exact: true });
+      const download = page.getByRole("link", {
+        name: "Download for Windows",
+        exact: true,
+      });
+      await expect(page.locator(".beta-details")).toContainText(
+        /v0\.1\.4 · x64 · [\d.]+ MiB/,
+      );
       await expect(download).toBeVisible();
       await expect(download).toHaveAttribute("href", installer);
-      await expect(page.locator(".beta-details a")).toHaveAttribute("href", beta);
-      await expect(page.locator(".beta-details")).toContainText("Test signature");
+      await expect(page.locator(".beta-details a")).toHaveAttribute(
+        "href",
+        beta,
+      );
+      await expect(page.locator(".beta-details")).toContainText(
+        "Test signature",
+      );
     }
     await page.addScriptTag({ path: axe });
     await page.evaluate(() => document.fonts.ready);
@@ -96,13 +111,13 @@ test("both themes, internal links and portrait mode on every page", async ({
   for (const href of links) {
     const url = new URL(href);
     if (url.origin !== baseURL) {
-      if ([installer, beta].includes(href)) continue;
+      if ([installer, beta, ...footerLinks].includes(href)) continue;
       expect(url.origin).toMatch(
         /^https:\/\/(support|developer)\.microsoft\.com$/,
       );
       continue;
     }
-    expect(paths).toContain(url.pathname);
+    expect([...paths, "/privacy"]).toContain(url.pathname);
     if (url.hash)
       expect(ids.get(url.pathname), href).toContain(url.hash.slice(1));
   }
@@ -151,7 +166,10 @@ test("all pet handoffs offer setup help and keep browser favorites local", async
     const link = page.locator("a.favorite");
     await expect(link).toHaveAttribute("href", "mochi://pet/" + id);
     await tryHandoff(link);
-    await expect(page.locator(".getWindows")).toHaveAttribute("href", installer);
+    await expect(page.locator(".getWindows")).toHaveAttribute(
+      "href",
+      installer,
+    );
     await expect(page.locator(".launchInfo")).toContainText("test certificate");
     await expect(page.locator(".setupHelp")).toHaveAttribute(
       "href",
