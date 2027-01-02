@@ -52,6 +52,7 @@ pub struct Panel {
     update: String,
     chooser: bool,
     timer: bool,
+    working: bool,
     locked: bool,
     parked: bool,
     visible: bool,
@@ -145,7 +146,10 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
             ("test", "Run the test"),
             ("fix", "Check the fix"),
         ];
-        if let Some((_, text)) = choices.iter().find(|(id, _)| *id == panel.bookmark) {
+        if let Some((_, text)) = choices
+            .iter()
+            .find(|(id, _)| !panel.working && *id == panel.bookmark)
+        {
             menu = menu.text("resume", format!("Resume · {text}  (25 min)"));
         }
         let mut marks = SubmenuBuilder::new(&app, "Task bookmark");

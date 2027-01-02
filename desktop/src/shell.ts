@@ -33,6 +33,7 @@ export const preferences = settings();
 export function useShell(
   chooser: boolean,
   timer: boolean,
+  working: boolean,
   open: () => void,
   stage: RefObject<ReturnType<typeof mountScene> | null>,
 ) {
@@ -170,6 +171,9 @@ export function useShell(
       void invoke("desktop_menu", {
         panel: {
           chooser,
+          bookmark,
+          working,
+          update,
           timer,
           visible,
           ...prefs,
@@ -191,5 +195,5 @@ export function useShell(
           ),
         },
       }).catch(console.error);
-  }, [chooser, timer, visible, prefs, screens, bookmark, update]);
+  }, [chooser, timer, visible, prefs, screens, bookmark, update, working]);
 }

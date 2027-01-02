@@ -90,7 +90,7 @@ export default function App() {
   const stage = useRef<ReturnType<typeof mountScene> | null>(null);
   const choose = useRef<ReturnType<typeof selection> | null>(null);
   const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
-  useShell(open, !!timer, () => setOpen(true), stage);
+  useShell(open, !!timer, !!timer?.working, () => setOpen(true), stage);
   const pet = pets[index];
   useEffect(() => {
     if (!isTauri()) return;
