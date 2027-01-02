@@ -1,5 +1,7 @@
 # Mochi • Windows prototype
 
+[Activity, reminders, shake reactions, Ctrl+Shift+D and the animation handoff](MOMENTS.md)
+
 Run `npm start` from this folder in PowerShell. On a fresh checkout run `npm ci` first. Development uses Node 24, Rust stable x64 MSVC, Visual Studio C++ Build Tools, and WebView2.
 
 The launcher uses the installed compiler with a Windows SDK extracted from Microsoft NuGet packages in %LOCALAPPDATA%\MochiBuild. It sets paths only for the process it starts. The initial setup needs Internet access and the first Rust compilation can take several minutes. With a full system SDK you can also use `npm run tauri dev` directly.
@@ -29,13 +31,13 @@ With the desktop pet focused, use these shortcuts.
 | --- | --- |
 | E | Cycle through Mochi’s expressions. In the chooser you can also click the speech bubble. |
 | 1 then W | Mochi drops to all fours, accelerates, slows and turns back. |
-| Z | Watch the 13.4-second bedtime sequence. Wait for a twitch, then press Z again or click once to wake. |
+| Z | Try the four bedtime poses, including the original 13.4-second curl. Press Z again or click to wake. |
 | P | Preview a surprise. Try again after it finishes to see a different one. Cursor chases follow the pointer horizontally along the work area. Only pets with a tail chase it. |
 | Stroke the head without pressing a mouse button | The eyes close and the pet leans into the stroke. |
 | Three quick taps | The pet pouts and turns away. |
 | F | Start a local 25-minute session. A small timer appears and the pet sits. A nod and startle may happen after 14–21 minutes. The dance starts the five-minute break. |
 
-During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, choose End focus / break from the tray or use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Five minutes without interacting with the pet leads to a nap during ordinary desktop use. Automatic activity choices exclude the last selection. Surprises are spaced 90–240 seconds apart after the first one.
+During focus, the entire pet window ignores clicks and gives up always-on-top status. To stop early, choose End focus / break from the tray or use Alt+Tab to select Mochi and press F. The timer is held in memory and ends if you close the app or change the pet in a break. Mochi naps after five minutes away from the computer. While you are active, the Activity slider sets a gap of 8–20 seconds between action starts. The scheduler avoids recent choices and saves signature moments for roughly every 30–50 eligible minutes.
 
 On Windows the rendered silhouette defines the clickable area outside focus. The tray can lock the entire overlay. Cursor coordinates are used locally for gaze and dragging. The selected pet ID, height, screen preference, parking, click lock and shortcut are saved locally. The task bookmark lives in memory until consumed, cleared or closed. No telemetry is implemented.
 
@@ -77,4 +79,4 @@ The shared Three.js player blends expressions in 0.25 seconds. Eye bones handle 
 
 ## Play and sound
 
-Space taps about 1.5 seconds apart to cycle through a double hop, spin, bow and wiggle. Dragging the chooser preview still rotates it. Sound starts off each launch. Click the speaker in the chooser or press S in the focused app to toggle it. Choose a pet or tap one to hear short bubble effects.
+Space taps about 1.5 seconds apart to cycle through a double hop, spin, bow and wiggle. Dragging the chooser preview still rotates it. Sound starts muted on first launch. The speaker in the chooser and the S key toggle it. Open the sliders in the chooser to adjust the saved volume. Sound pauses in focus and presentation modes. Allow five seconds between sounds.
