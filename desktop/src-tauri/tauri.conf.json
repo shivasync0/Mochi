@@ -23,12 +23,29 @@
         "resizable": false,
         "maximizable": false
       }
-    ]
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost blob:; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
   },
   "bundle": {
     "active": false,
     "icon": [
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "mochi"
+        ]
+      }
+    }
   }
 }

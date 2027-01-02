@@ -9,6 +9,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 #[derive(Default)]
 pub struct Hotkey(Mutex<String>);
 
+#[tauri::command]
+pub fn show_pet(app: AppHandle) {
+    visibility(&app, Some(true))
+}
 fn visibility(app: &AppHandle, show: Option<bool>) {
     if let Some(win) = app.get_webview_window("main") {
         let show = show.unwrap_or_else(|| !win.is_visible().unwrap_or(true));
