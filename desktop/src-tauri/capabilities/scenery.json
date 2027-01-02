@@ -1,0 +1,1 @@
+{"identifier":"scenery","description":"Display original props and speech without accepting input","windows":["scenery"],"permissions":["core:event:allow-listen","core:event:allow-unlisten"]}

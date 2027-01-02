@@ -1,0 +1,75 @@
+body:has(.line) {
+  background: transparent;
+}
+#root .line {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 235px;
+  pointer-events: none;
+  text-align: center;
+  color: #3b2522;
+  font:
+    850 14px/1.28 "Nunito Variable",
+    sans-serif;
+}
+.line span {
+  display: block;
+  padding: 11px 16px;
+  border: 2px solid #6e422d;
+  background: #fff9ec;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 #87513252;
+  animation: hello 0.35s ease-out both;
+}
+.line span:after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 46%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: solid #6e422d;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.shake span {
+  font:
+    600 20px/1.12 "Fredoka Variable",
+    sans-serif;
+  letter-spacing: 0.1px;
+  background: #ffe66f;
+  border: 3px solid #4b2533;
+  box-shadow: 4px 5px #512531;
+  animation: comic 0.55s cubic-bezier(0.3, 1.25, 0.5, 1) both;
+}
+.shake[data-level="3"] span {
+  background: #ffab86;
+}
+@keyframes hello {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.82);
+  }
+}
+@keyframes comic {
+  0% {
+    transform: rotate(7deg) scale(0.3);
+  }
+  42% {
+    transform: rotate(-8deg) scale(1.12);
+  }
+  70% {
+    transform: rotate(3deg) scale(0.93);
+  }
+  100% {
+    transform: rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .line span {
+    animation: none;
+  }
+}

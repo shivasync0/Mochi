@@ -1,3 +1,4 @@
+import { settings as life, save, context, notify } from "./presence";
 import {
   availableMonitors,
   primaryMonitor,
@@ -74,6 +75,12 @@ export function useShell(
     const t = setInterval(() => void checkUpdate(), 12 * 60 * 60 * 1000);
     return () => clearInterval(t);
   }, []);
+  const [sharing, setSharing] = useState(life.sharing);
+  useEffect(() => {
+    const update = () => setSharing(life.sharing);
+    window.addEventListener("mochi-presence", update);
+    return () => window.removeEventListener("mochi-presence", update);
+  }, []);
   const [visible, show] = useState(true);
   const [prefs, setPrefs] = useState({ ...preferences });
   const [screens, setScreens] = useState<{
@@ -106,6 +113,10 @@ export function useShell(
   }, []);
   const handle = useRef<(id: string) => void>(() => {});
   handle.current = (id) => {
+    if (id === "sharing") {
+      save({ sharing: !life.sharing });
+      return;
+    }
     if (id === "update") {
       void checkUpdate(true);
       return;
@@ -160,6 +171,8 @@ export function useShell(
     const handlers = [
       listen<string>("mochi-menu", (e) => handle.current(e.payload)),
       listen<boolean>("mochi-visibility", (e) => {
+        context.hidden = !e.payload;
+        notify();
         stage.current?.visible(e.payload);
         show(e.payload);
       }),
@@ -171,6 +184,7 @@ export function useShell(
       void invoke("desktop_menu", {
         panel: {
           chooser,
+          sharing,
           bookmark,
           working,
           update,
@@ -195,5 +209,15 @@ export function useShell(
           ),
         },
       }).catch(console.error);
-  }, [chooser, timer, visible, prefs, screens, bookmark, update, working]);
+  }, [
+    sharing,
+    chooser,
+    timer,
+    visible,
+    prefs,
+    screens,
+    bookmark,
+    update,
+    working,
+  ]);
 }

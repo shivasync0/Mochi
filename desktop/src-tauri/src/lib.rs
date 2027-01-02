@@ -1,4 +1,6 @@
 mod links;
+mod context;
+mod scenery;
 mod outline;
 mod packs;
 mod source;
@@ -6,6 +8,8 @@ mod tray;
 mod updates;
 pub fn run() {
     tauri::Builder::default()
+        .manage(scenery::Layer::default())
+        .on_window_event(scenery::follow)
         .manage(updates::Download::default())
         .manage(links::Pending::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
@@ -25,6 +29,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             outline::outline,
+            context::work_context,
+            scenery::scenery,
+            scenery::current_scene,
             updates::check_update,
             updates::apply_update,
             links::take_link,

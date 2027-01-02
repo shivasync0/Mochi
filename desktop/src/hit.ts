@@ -58,6 +58,11 @@ export function hitRegion(
       const box = hud.getBoundingClientRect();
       ctx.fillRect(box.x, box.y, box.width, box.height);
     }
+    for (const button of document.querySelectorAll(".notice-actions button")) {
+      const rect = button.getBoundingClientRect();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    }
     const rows = runs(ctx.getImageData(0, 0, w, h).data, w, h);
     const id = window.devicePixelRatio + ":" + JSON.stringify(rows);
     if (last === id) return;

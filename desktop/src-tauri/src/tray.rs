@@ -18,6 +18,9 @@ fn visibility(app: &AppHandle, show: Option<bool>) {
         let show = show.unwrap_or_else(|| !win.is_visible().unwrap_or(true));
         let result = if show { win.show() } else { win.hide() };
         if result.is_ok() {
+            if !show && let Some(layer) = app.get_webview_window("scenery") {
+                let _ = layer.hide();
+            }
             let _ = win.emit("mochi-visibility", show);
         }
     }
@@ -57,6 +60,7 @@ pub struct Panel {
     parked: bool,
     visible: bool,
     hotkey: String,
+    sharing: bool,
 }
 #[tauri::command]
 pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
@@ -112,6 +116,14 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
             format!("{label}    {key}")
         } else {
             label.to_string()
+        },
+    );
+    menu = menu.text(
+        "sharing",
+        if panel.sharing {
+            "End screen sharing mode"
+        } else {
+            "Screen sharing mode · quiet"
         },
     );
     if !panel.chooser {
