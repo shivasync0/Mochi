@@ -1,0 +1,69 @@
+name: Check Windows beta installation
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published beta version
+        required: true
+        type: string
+      sha256:
+        description: Verified installer SHA-256
+        required: true
+        type: string
+permissions: {}
+jobs:
+  lifecycle:
+    if: github.repository == 'shivasync0/Mochi' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Install 0.1.3, upgrade from the beta feed, launch and uninstall
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:DIGEST -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid release input' }
+          $root = 'https://github.com/shivasync0/Mochi/releases/download'
+          $homeDir = Join-Path $env:LOCALAPPDATA 'Mochi'
+          $app = Join-Path $homeDir 'mochi.exe'
+          $remove = Join-Path $homeDir 'uninstall.exe'
+          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Mochi'
+          $scheme = 'HKCU:\Software\Classes\mochi\shell\open\command'
+          if ((Test-Path $homeDir) -or (Test-Path $entry) -or (Test-Path $scheme)) { throw 'Runner is not clean' }
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
+          function Start-MochiSetup([string]$file, [string[]]$flags) {
+            $p = Start-Process -FilePath $file -ArgumentList $flags -PassThru -WindowStyle Hidden
+            if (!$p.WaitForExit(90000) -or $p.ExitCode -ne 0) { throw "Setup failed for $file ($($p.ExitCode))" }
+          }
+          function Install-MochiBuild([string]$version, [string]$hash, [string[]]$flags) {
+            $name = "Mochi_${version}_x64-setup.exe"
+            $path = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest "$root/v$version/$name" -OutFile $path -MaximumRetryCount 3
+            if ((Get-FileHash $path).Hash -ne $hash) { throw 'Unexpected installer bytes' }
+            $sig = Get-AuthenticodeSignature $path
+            if ($sig.SignerCertificate.Subject -ne 'CN=Mochi Local Test Only' -or $sig.Status -eq 'HashMismatch') { throw 'Unexpected test signature' }
+            Start-MochiSetup $path $flags
+            if ((Get-ItemProperty $entry).DisplayVersion -ne $version) { throw 'Wrong installed version' }
+            if ((Get-Item $scheme).GetValue('') -ne ('"' + $app + '" "%1"')) { throw 'Incorrect mochi:// registration' }
+            if ((Get-AuthenticodeSignature $app).SignerCertificate.Thumbprint -ne $sig.SignerCertificate.Thumbprint) { throw 'Unexpected application signer' }
+            Write-Host "Installed $version and checked the registered handler."
+            $pet = Start-Process -FilePath $app -PassThru -WindowStyle Hidden
+            if ($pet.WaitForExit(10000)) { throw "Mochi exited prematurely ($($pet.ExitCode))" }
+            $second = Start-Process -FilePath $app -ArgumentList 'mochi://pet/pip' -PassThru -WindowStyle Hidden
+            if (!$second.WaitForExit(15000) -or $pet.HasExited) { throw 'Single-instance handoff failed' }
+            Stop-Process -Id $pet.Id -Force
+            $pet.WaitForExit()
+            Write-Host "Launched $version and confirmed second instance exited."
+          }
+          Install-MochiBuild '0.1.3' 'eca1804baca840edf2a0e5a6c0825d9d6e26ca1ee315b12770ec89a3700f6a0b' @('/S')
+          $feed = Invoke-RestMethod "$root/windows-beta/latest.json" -MaximumRetryCount 3
+          $platform = $feed.platforms.'windows-x86_64'
+          $expected = "$root/v$env:VERSION/Mochi_$($env:VERSION)_x64-setup.exe"
+          if ($feed.version -ne $env:VERSION -or $platform.url -cne $expected -or !$platform.signature) { throw 'Unexpected feed contents' }
+          Install-MochiBuild $env:VERSION $env:DIGEST @('/S', '/UPDATE')
+          Start-MochiSetup $remove @('/S')
+          for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+          if ((Test-Path $app) -or (Test-Path $entry) -or (Test-Path $scheme)) { throw 'Uninstall left app or registration behind' }
+          Write-Host 'Removed app, uninstall entry and protocol registration.'
