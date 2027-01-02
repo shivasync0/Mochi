@@ -17,6 +17,8 @@ The table below is the pre-change audit. These entries supersede its original fi
 
 **Release checks.** The desktop suite passed 61 tests and the native suite passed nine. The first clean run read the registry before the NSIS child finished. The passing run waited for both files and both registration entries to disappear, with a 60-second timeout.
 
+**Website checks.** All three timing tests passed. Eighteen of 19 production preview checks passed on the first run. The mobile graphics check expected a playing canvas after the six-second tour step had finished. It now checks the paused frame and replays the demo. Both desktop and mobile WebKit graphics checks passed on rerun. On the public site, Edge downloaded the expected installer and reproduced a shake, release and cuddle. The live test checked six pages, 14 assets, the update feed and SHA-256.
+
 ## Starting point · 0.1.3
 
 This inventory covers the shipped app, the planned features that visitors could confuse with it and the public release path. Working means there is implementation and test or inspection evidence for the stated scope. It does not guarantee recognition of every app or testing on every GPU. Broken includes features with missing infrastructure or gaps in an existing control.
