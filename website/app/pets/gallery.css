@@ -58,7 +58,13 @@
   overflow: hidden;
 }
 .night :is(.portrait, .turntable) {
-  background: color-mix(in srgb, var(--tint) 28%, var(--paper));
+  background: color-mix(in srgb, var(--tint) 26%, var(--paper));
+}
+.night :is(.portrait, .turntable)::before {
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+}
+.night .portrait::after {
+  background: #ffffff1a;
 }
 .portrait {
   height: clamp(190px, 16vw, 260px);
@@ -97,11 +103,13 @@
   transition: 0.3s;
   transform: translateY(3%);
 }
-.petcard:hover img {
-  transform: scale(1.07) rotate(3deg);
-}
-.petcard:hover {
-  transform: translateY(-5px);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .petcard:hover img {
+    transform: scale(1.07) rotate(3deg);
+  }
+  .petcard:hover {
+    transform: translateY(-5px);
+  }
 }
 .summary,
 .chosen,
@@ -158,6 +166,7 @@
   color: var(--ink);
   width: min(94vw, 925px);
   max-height: 94dvh;
+  max-width: 96vw;
   border-radius: 32px;
   overscroll-behavior: contain;
 }
@@ -205,7 +214,7 @@ body:has(dialog[open]) {
   width: 98%;
   height: 86%;
   object-fit: contain;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
 }
 .turntable canvas:active {
@@ -235,6 +244,11 @@ body:has(dialog[open]) {
   background: var(--paper);
   border-radius: 24px;
   padding: 9px 16px;
+}
+.night .hint:not(:has(button)) {
+  background: var(--paper);
+  padding: 4px 11px;
+  border-radius: 22px;
 }
 .profile {
   padding: 52px 32px 25px;
@@ -353,7 +367,7 @@ body:has(dialog[open]) {
   }
   .turntable {
     min-height: 0;
-    height: clamp(230px, 36dvh, 340px);
+    height: clamp(185px, 33dvh, 325px);
   }
   .turntable canvas,
   .turntable img {
@@ -366,7 +380,7 @@ body:has(dialog[open]) {
     font-size: 12px;
   }
   .profile {
-    padding: 15px 18px;
+    padding: 12px 15px 15px;
   }
   .profile p {
     min-height: 0;
@@ -402,20 +416,35 @@ body:has(dialog[open]) {
     top: 5px;
     left: 5px;
   }
+  .turntable img {
+    pointer-events: none;
+  }
   .dialogTools .theme,
   .prev,
   .next {
-    height: 34px;
-    width: 34px;
+    height: 40px;
+    width: 40px;
     padding: 5px;
   }
   .next {
-    left: 55px;
+    left: 61px;
   }
 }
 @media (max-width: 390px) {
   .moves {
-    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .moves button {
+    font-size: 12px;
+  }
+  .adoption .favorite,
+  .adoption .savePet {
+    font-size: 14px;
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .chosen {
+    padding: 4px 7px;
   }
   .summary {
     padding: 11px;
@@ -439,11 +468,11 @@ body:has(dialog[open]) {
   color: inherit;
   font: inherit;
   padding: 5px 0;
-  opacity: 0.64;
+  color: var(--sub);
   border-bottom: 2px solid transparent;
 }
 .previewTabs button[aria-pressed="true"] {
-  opacity: 1;
+  color: var(--ink);
   border-color: var(--teal);
 }
 

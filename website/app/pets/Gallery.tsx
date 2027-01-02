@@ -41,6 +41,13 @@ export default function Gallery() {
     setChoice(favorite());
   }, []);
   const pet = profiles[active];
+  useEffect(() => {
+    const preview = dialog.current;
+    if (preview && pet && !preview.open) {
+      preview.showModal();
+      preview.scrollTop = 0;
+    }
+  }, [pet]);
   function select() {
     const stored = remember(pet.id);
     setChoice(pet.id);
@@ -63,7 +70,6 @@ export default function Gallery() {
             onClick={() => {
               setNotice("");
               setActive(i);
-              dialog.current?.showModal();
               sound("select");
             }}
           >
@@ -92,7 +98,7 @@ export default function Gallery() {
           "Your choice stays in this browser and won’t change the desktop app."}
       </p>
       <dialog
-        aria-label="Pet preview"
+        aria-label={pet ? pet.name + " preview" : "Pet preview"}
         ref={dialog}
         onClose={() => setActive(-1)}
         onClick={(e) => {
@@ -112,7 +118,6 @@ export default function Gallery() {
               </button>
             </div>
             <Viewer
-              key={pet.id}
               pet={pet}
               chosen={choice === pet.id}
               confirm={select}
@@ -139,7 +144,7 @@ function Viewer({
   change: (d: number) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const player = useRef<Stage | null>(null);
+  const [player, setPlayer] = useState<Stage>();
   const [status, setStatus] = useState<
     "still" | "loading" | "ready" | "failed"
   >("loading");
@@ -155,31 +160,44 @@ function Viewer({
       return;
     }
     let gone = false;
+    let stage: Stage | undefined;
     import("../stage")
-      .then(async ({ start }) => {
+      .then(({ start }) => {
         if (gone) return;
-        const stage = start(
+        stage = start(
           ref.current!,
           (live) => {
             if (!gone) setStatus(live ? "ready" : "failed");
           },
           true,
         );
-        player.current = stage;
-        await stage.select(pet);
+        setPlayer(stage);
       })
       .catch(() => {
         if (!gone) setStatus("failed");
       });
     return () => {
       gone = true;
-      clearTimeout(timer.current);
-      player.current?.dispose();
-      player.current = null;
+      stage?.dispose();
     };
-  }, [pet, force]);
+  }, [force]);
+
+  // Keep one renderer and let the shared loader cancel a superseded model.
+  useEffect(() => {
+    if (!player) return;
+    void player.select(pet);
+    setStatus("loading");
+    return () => clearTimeout(timer.current);
+  }, [player, pet]);
+
+  function browse(delta: number) {
+    setAction("idle");
+    setExpression(null);
+    setLaunch(false);
+    change(delta);
+  }
   function play(name: Action) {
-    const view = player.current;
+    const view = player;
     if (!view || status !== "ready") return;
     clearTimeout(timer.current);
     setExpression(null);
@@ -192,20 +210,20 @@ function Viewer({
     } else view.play(name);
   }
   const ready = status === "ready";
-  const expressions = ready ? player.current?.expressions() : undefined;
+  const expressions = ready ? player?.expressions() : undefined;
   function showFace(mood: Mood) {
     if (!expression) {
       clearTimeout(timer.current);
       setAction("idle");
-      player.current?.reset();
+      player?.reset();
     }
-    player.current?.previewExpression(mood);
+    player?.previewExpression(mood);
     setExpression(mood);
     sound("select");
   }
   function drop() {
     if (action === "picked_up") {
-      player.current?.drop();
+      player?.drop();
       setAction("idle");
       sound("pet");
     }
@@ -216,14 +234,14 @@ function Viewer({
         <button
           aria-label="Previous pet"
           className="prev"
-          onClick={() => change(-1)}
+          onClick={() => browse(-1)}
         >
           <ChevronLeft />
         </button>
         <button
           aria-label="Next pet"
           className="next"
-          onClick={() => change(1)}
+          onClick={() => browse(1)}
         >
           <ChevronRight />
         </button>
@@ -232,25 +250,29 @@ function Viewer({
           ref={ref}
           tabIndex={ready ? 0 : -1}
           aria-label={"Rotate " + pet.name + " with the arrow keys or drag"}
-          style={{ opacity: ready ? 1 : 0 }}
+          style={{
+            opacity: ready ? 1 : 0,
+            pointerEvents: ready ? "auto" : "none",
+            touchAction: action === "picked_up" ? "none" : "pan-y",
+          }}
           onKeyDown={(e) => {
             if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
               e.preventDefault();
-              player.current?.rotate(e.key === "ArrowLeft" ? -0.42 : 0.42);
+              player?.rotate(e.key === "ArrowLeft" ? -0.42 : 0.42);
             }
           }}
           onPointerDown={(e) => {
             if (e.button !== 0 || !ready) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             point.current = { x: e.clientX, y: e.clientY };
-            if (action === "picked_up") player.current?.carry(0);
+            if (action === "picked_up") player?.carry(0);
           }}
           onPointerMove={(e) => {
             if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
             const dx = e.clientX - point.current.x,
               dy = e.clientY - point.current.y;
-            if (action === "picked_up") player.current?.carry(dx, dy * 0.009);
-            else player.current?.rotate(dx * 0.016);
+            if (action === "picked_up") player?.carry(dx, dy * 0.009);
+            else player?.rotate(dx * 0.016);
             point.current = { x: e.clientX, y: e.clientY };
           }}
           onLostPointerCapture={drop}
@@ -281,58 +303,65 @@ function Viewer({
       </div>
       <div className="profile">
         <small>{pet.species}</small>
-        <h2>{pet.name}</h2>
+        <h2 aria-live="polite">{pet.name}</h2>
         <strong>{pet.personality}</strong>
         <p>{pet.about}</p>
-        <div className="movesTitle">
-          {expressions?.length ? (
-            <div className="previewTabs">
-              <button aria-pressed={!expression} onClick={() => play("idle")}>
-                Animations
-              </button>
+        {status !== "still" && status !== "failed" && (
+          <>
+            <div className="movesTitle">
+              {expressions?.length ? (
+                <div className="previewTabs">
+                  <button
+                    aria-pressed={!expression}
+                    onClick={() => play("idle")}
+                  >
+                    Animations
+                  </button>
+                  <button
+                    aria-pressed={!!expression}
+                    onClick={() => showFace("Neutral")}
+                  >
+                    Expressions
+                  </button>
+                </div>
+              ) : (
+                "Animations"
+              )}
               <button
-                aria-pressed={!!expression}
-                onClick={() => showFace("Neutral")}
+                aria-label="Reset view"
+                disabled={!ready}
+                onClick={() => {
+                  play("idle");
+                  player?.reset();
+                }}
               >
-                Expressions
+                <RotateCcw size={17} />
               </button>
             </div>
-          ) : (
-            "Animations"
-          )}
-          <button
-            aria-label="Reset view"
-            disabled={!ready}
-            onClick={() => {
-              play("idle");
-              player.current?.reset();
-            }}
-          >
-            <RotateCcw size={17} />
-          </button>
-        </div>
-        <div className="moves">
-          {expression
-            ? expressions?.map((name) => (
-                <button
-                  key={name}
-                  aria-pressed={expression === name}
-                  onClick={() => showFace(name)}
-                >
-                  {name}
-                </button>
-              ))
-            : (Object.keys(labels) as Action[]).map((name) => (
-                <button
-                  disabled={!ready}
-                  key={name}
-                  aria-pressed={action === name}
-                  onClick={() => play(name)}
-                >
-                  {labels[name]}
-                </button>
-              ))}
-        </div>
+            <div className="moves">
+              {expression
+                ? expressions?.map((name) => (
+                    <button
+                      key={name}
+                      aria-pressed={expression === name}
+                      onClick={() => showFace(name)}
+                    >
+                      {name}
+                    </button>
+                  ))
+                : (Object.keys(labels) as Action[]).map((name) => (
+                    <button
+                      disabled={!ready}
+                      key={name}
+                      aria-pressed={action === name}
+                      onClick={() => play(name)}
+                    >
+                      {labels[name]}
+                    </button>
+                  ))}
+            </div>
+          </>
+        )}
         <div className="adoption">
           <a
             className="favorite"
