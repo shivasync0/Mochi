@@ -19,6 +19,7 @@ import {
   reminders,
 } from "./living.ts";
 import { acts, available, moving, edgePosition } from "./acts.ts";
+import { progress, reward } from "./progress.ts";
 
 const history = agenda(),
   sleepOrder = variety(),
@@ -40,6 +41,7 @@ export async function roam(
   canvas: HTMLCanvasElement,
   stage: Player,
   speed: number,
+  petId: string,
   signal: AbortSignal,
   setTimer: (s: ReturnType<typeof session>) => void,
   prefs = { parked: false, locked: false, monitor: "" },
@@ -359,21 +361,33 @@ export async function roam(
     if (start === null) return;
     const now = Date.now();
     const state = session(start, now);
+    // The timer also ticks when hidden. Only the first transition earns XP.
+    if (working && !state?.working) {
+      const result = progress.finish(petId, new Date(start + 25 * minute));
+      working = context.focus = false;
+      if (state && !sensitive()) {
+        const line = result.leveled
+          ? "Level " + result.level + "!  +" + reward + " XP"
+          : "+" + reward + " XP · " + result.streak + " day streak";
+        show.show("reward", line);
+        show.after(4400, () => show.stop());
+      }
+      if (state) {
+        void quiet(false);
+        if (!sensitive()) {
+          stage.perform("dance", 1, () => sound("finish"));
+          history.remember("dance");
+        }
+        lastTouch = now;
+        plan();
+      }
+    }
     if (!state) {
       cancelSession();
       return;
     }
     setTimer(state);
-    if (working && !state.working) {
-      working = context.focus = false;
-      void quiet(false);
-      if (!sensitive()) {
-        stage.perform("dance", 1, () => sound("finish"));
-        history.remember("dance");
-      }
-      lastTouch = now;
-      plan();
-    } else if (working && now >= dozeAt) {
+    if (working && now >= dozeAt) {
       stage.perform("doze");
       dozeAt = Infinity;
     }

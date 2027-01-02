@@ -266,3 +266,46 @@ test("a perch must fit the chosen work area and floating window", async () => {
   assert.equal(edgePosition(p), undefined);
   context.edge = null;
 });
+
+import { journal } from "./src/progress.ts";
+
+test("level, leftover XP and local calendar streak survive restarts and pet switches", () => {
+  const records = new Map();
+  const source = () => ({
+    getItem: (k) => records.get(k),
+    setItem: (k, v) => records.set(k, v),
+  });
+  const a = journal(source);
+  const day = (d, h = 18) => new Date(2026, 11, d, h);
+  for (let i = 0; i < 3; i++) {
+    const p = a.finish("mochi", day(31));
+    assert.equal(p.streak, 1);
+    assert.equal(p.leveled, false);
+  }
+  const b = journal(source);
+  assert.equal(b.read("mochi", day(32)).xp, 90);
+  assert.equal(b.finish("byte", day(32, 0)).streak, 2);
+  assert.deepEqual(b.finish("mochi", day(32)), {
+    level: 2,
+    xp: 20,
+    threshold: 100,
+    streak: 2,
+    leveled: true,
+    saved: true,
+  });
+  assert.equal(b.read("byte", day(33)).xp, 30);
+  assert.equal(b.read("byte", day(34)).streak, 0);
+  assert.equal(b.finish("pip", day(34)).streak, 1);
+  assert.equal(b.finish("pip", day(33)).streak, 1);
+});
+
+test("bad or unavailable storage leaves focus rewards usable in memory", () => {
+  const app = journal(() => ({
+    getItem: () => "{",
+    setItem: () => {
+      throw Error("storage unavailable");
+    },
+  }));
+  assert.equal(app.finish("mochi").saved, false);
+  assert.equal(app.read("mochi").xp, 30);
+});

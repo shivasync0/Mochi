@@ -15,6 +15,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { settings, save, sound, watchContext, audition } from "./presence";
 import { Preferences } from "./Preferences";
+import { progress } from "./progress";
 import { available } from "./acts";
 import {
   Settings2,
@@ -101,6 +102,7 @@ export default function App() {
   const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
   useShell(open, !!timer, !!timer?.working, () => setOpen(true), stage);
   const pet = pets[index];
+  const stats = progress.read(pet.id);
   useEffect(() => {
     if (!isTauri()) return;
     let active = true;
@@ -199,6 +201,7 @@ export default function App() {
             canvas.current,
             stage.current,
             pet.walkSpeed,
+            pet.id,
             controller.signal,
             setTimer,
             preferences,
@@ -401,7 +404,23 @@ export default function App() {
           </button>
           <header data-tauri-drag-region="">
             <h1>Choose your pet</h1>
-            <p>Who’s keeping you company today?</p>
+            <div className="growth" aria-label={pet.name + " progress"}>
+              <b>Level {stats.level}</b>
+              <progress
+                aria-label="XP toward next level"
+                value={stats.xp}
+                max={stats.threshold}
+              />
+              <span>
+                {stats.xp}/{stats.threshold} XP
+              </span>
+              <span>{stats.streak} day streak</span>
+            </div>
+            {!stats.saved && (
+              <small role="status">
+                Progress is only available in this session.
+              </small>
+            )}
           </header>
           <div className="cards">
             {pets.map((p, i) => (

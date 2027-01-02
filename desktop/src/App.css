@@ -320,6 +320,31 @@ button.bubble {
 .close.tune {
   right: 94px;
 }
+.growth {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  font-size: clamp(11px, 1.55vw, 14px);
+  font-weight: 800;
+  color: #785344;
+  font-variant-numeric: tabular-nums;
+}
+.growth b {
+  color: #086960;
+}
+.growth progress {
+  min-width: 26px;
+  width: 18%;
+  height: 9px;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: #128379;
+}
+.growth progress::-webkit-progress-bar { background: #f3e6da; }
+.growth progress::-webkit-progress-value { background: #128379; border-radius: 10px; }
+.growth span:last-child { color: #aa452b; margin-left: auto; }
 .life-panel {
   position: absolute;
   inset: 0;
