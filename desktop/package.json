@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "package:test": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File package-test.ps1",
     "predev": "node ../shared/prepare.mjs",
     "prebuild": "node ../shared/prepare.mjs",
     "rig": "node ../shared/prepare.mjs && node art/export.mjs && node art/check.mjs",
