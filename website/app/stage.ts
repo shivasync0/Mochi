@@ -64,6 +64,9 @@ export function start(
   return {
     select: (p?: Character) => select(p),
     play: view.play,
+    perform: view.perform,
+    clip: view.clip,
+    clipDuration: view.clipDuration,
     visible(on: boolean) {
       visible = on;
       view.visible(on && !lost);

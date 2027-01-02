@@ -539,6 +539,50 @@ body:has(dialog[open]) {
   color: var(--paper);
   text-decoration: underline;
 }
+.demo-gestures {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.demo-gestures button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--card);
+  color: var(--teal);
+  padding: 9px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  font-weight: 850;
+}
+.demo-gestures button:hover {
+  border-color: currentColor;
+}
+.reaction-note {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  transform: translateX(-50%) rotate(-3deg);
+  width: max-content;
+  max-width: 78%;
+  padding: 8px 14px;
+  border: 2px solid #532e27;
+  border-radius: 19px 19px 19px 4px;
+  box-shadow: 2px 3px #532e27;
+  font: 600 17px "Fredoka Variable", sans-serif;
+  background: #fffaf1;
+  color: #532e27;
+  text-align: center;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .reaction-note {
+    top: 5px;
+    max-width: 54%;
+    font-size: 14px;
+  }
+}
 .getWindows + span {
   display: block;
   margin-top: 6px;

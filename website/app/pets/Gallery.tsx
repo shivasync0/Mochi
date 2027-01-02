@@ -2,13 +2,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { preferPortrait } from "../previewMode";
-import { windowsDownload } from "../installer";
+import { windowsDownload, windowsVersion, windowsSize } from "../installer";
 import type { Mood } from "../../generated/engine/face";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Check,
   Heart,
+  HandHeart,
+  MoveHorizontal,
   Rotate3D,
   RotateCcw,
   X,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 import profiles from "../../generated/profiles.json";
 import { sound } from "../../generated/engine/sounds";
+import { shakeDetector } from "../../generated/engine/shake";
 import { AudioButton } from "../Site";
 import { favorite, remember } from "../favorite";
 import type { Action } from "../../generated/engine/motion";
@@ -160,6 +163,9 @@ function Viewer({
   const [action, setAction] = useState<Action>("idle");
   const [expression, setExpression] = useState<Mood | null>(null);
   const point = useRef({ x: 0, y: 0 });
+  const gesture = useRef(shakeDetector());
+  const shaking = useRef(false);
+  const [reaction, setReaction] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (!force && preferPortrait()) {
@@ -194,19 +200,25 @@ function Viewer({
     if (!player) return;
     void player.select(pet);
     setStatus("loading");
-    return () => clearTimeout(timer.current);
+    return () => {
+      clearTimeout(timer.current);
+      shaking.current = false;
+    };
   }, [player, pet]);
 
   function browse(delta: number) {
     setAction("idle");
     setExpression(null);
     setLaunch(false);
+    setReaction("");
     change(delta);
   }
   function play(name: Action) {
     const view = player;
     if (!view || status !== "ready") return;
     clearTimeout(timer.current);
+    shaking.current = false;
+    setReaction("");
     setExpression(null);
     setAction(name);
     sound(name === "happy" ? "finish" : name === "jump" ? "pet" : "select");
@@ -217,10 +229,46 @@ function Viewer({
     } else view.play(name);
   }
   const ready = status === "ready";
+  const canShake =
+    ready && !!player?.clipDuration("flail") && !!player.clipDuration("wobble");
+  function stroke() {
+    if (!ready || !player) return;
+    play("idle");
+    player.reset();
+    player.perform("cuddle");
+    setReaction("A little more, please!");
+    timer.current = setTimeout(() => setReaction(""), 1900);
+  }
+  function releaseShake() {
+    if (!shaking.current || !player) return;
+    clearTimeout(timer.current);
+    shaking.current = false;
+    player.clip("wobble", "Dizzy");
+    setAction("idle");
+    setReaction("My noodles are scrambled!");
+    timer.current = setTimeout(() => {
+      player.perform("pout");
+      setReaction("Make it up to me?");
+      timer.current = setTimeout(() => {
+        player.reset();
+        setReaction("");
+      }, 2400);
+    }, 2100);
+  }
+  function shake(held = false) {
+    if (!player || !canShake || shaking.current) return;
+    play("picked_up");
+    shaking.current = true;
+    player.clip("flail", "Amazed");
+    setReaction("I am not a milkshake!");
+    if (!held) timer.current = setTimeout(releaseShake, 1100);
+  }
   const expressions = ready ? player?.expressions() : undefined;
   function showFace(mood: Mood) {
     if (!expression) {
       clearTimeout(timer.current);
+      shaking.current = false;
+      setReaction("");
       setAction("idle");
       player?.reset();
     }
@@ -229,6 +277,7 @@ function Viewer({
     sound("select");
   }
   function drop() {
+    if (shaking.current) return releaseShake();
     if (action === "picked_up") {
       player?.drop();
       setAction("idle");
@@ -269,27 +318,41 @@ function Viewer({
             }
           }}
           onPointerDown={(e) => {
-            if (e.button !== 0 || !ready) return;
+            if (e.button !== 0 || !ready || !e.isPrimary) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             point.current = { x: e.clientX, y: e.clientY };
+            gesture.current.reset(e.clientX, e.clientY, e.timeStamp);
             if (action === "picked_up") player?.carry(0);
           }}
           onPointerMove={(e) => {
             if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
             const dx = e.clientX - point.current.x,
               dy = e.clientY - point.current.y;
-            if (action === "picked_up") player?.carry(dx, dy * 0.009);
+            if (
+              canShake &&
+              gesture.current.move(e.clientX, e.clientY, e.timeStamp)
+            )
+              shake(true);
+            else if (shaking.current) return;
+            else if (action === "picked_up") player?.carry(dx, dy * 0.009);
             else player?.rotate(dx * 0.016);
             point.current = { x: e.clientX, y: e.clientY };
           }}
           onLostPointerCapture={drop}
         />
+        {ready && reaction && (
+          <div role="status" className="reaction-note">
+            {reaction}
+          </div>
+        )}
         <div className="hint">
           {ready ? (
             <>
               <Rotate3D size={18} />
               {action === "picked_up"
-                ? "Drag and release to drop"
+                ? canShake
+                  ? "Shake side to side, then release"
+                  : "Drag and release to drop"
                 : "Drag to rotate"}
             </>
           ) : status === "still" ? (
@@ -367,6 +430,18 @@ function Viewer({
                     </button>
                   ))}
             </div>
+            {ready && (
+              <div className="demo-gestures">
+                <button onClick={stroke}>
+                  <HandHeart size={17} /> Pet {pet.name}
+                </button>
+                {canShake && (
+                  <button onClick={() => shake()}>
+                    <MoveHorizontal size={17} /> Shake
+                  </button>
+                )}
+              </div>
+            )}
           </>
         )}
         <div className="adoption">
@@ -397,9 +472,12 @@ function Viewer({
                 </Link>
               </span>
               <a className="getWindows" href={windowsDownload}>
-                Download Windows beta
+                Download for Windows
               </a>
-              <span>Windows x64 · Signed with a test certificate</span>
+              <span>
+                Beta v{windowsVersion} · x64 · {windowsSize} · Signed with a
+                test certificate
+              </span>
             </>
           ) : (
             <span>

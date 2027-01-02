@@ -14,7 +14,7 @@ export default function Pets() {
           <h1>
             Meet the <em>pets.</em>
           </h1>
-          <p>Pick a friend to spin them around and try their moves.</p>
+          <p>Choose a pet to rotate, pet and animate. Try a shake with Mochi.</p>
         </div>
         <Gallery />
       </div>

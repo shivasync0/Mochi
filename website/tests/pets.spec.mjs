@@ -64,6 +64,13 @@ test("one 3D canvas handles rotation, picking up, expressions and all pets", asy
     await expect(face).toHaveAttribute("aria-pressed", "true");
   }
   await page.getByRole("button", { name: "Animations" }).click();
+  await page.getByRole("button", { name: "Pet Mochi", exact: true }).click();
+  await expect(page.locator(".reaction-note")).toContainText("more");
+  await page.getByRole("button", { name: "Shake", exact: true }).click();
+  await expect(page.locator(".reaction-note")).toContainText("milkshake");
+  await expect(page.locator(".reaction-note")).toContainText("scrambled");
+  await expect(page.locator(".reaction-note")).toContainText("Make it up");
+  await page.getByRole("button", { name: "Pet Mochi", exact: true }).click();
   await page.getByRole("button", { name: "Picked up" }).click();
   await canvas.dragTo(canvas, {
     sourcePosition: { x: 100, y: 120 },
