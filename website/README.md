@@ -4,7 +4,7 @@ From this directory in PowerShell, run `npm ci` once, then `npm run dev`. Open h
 
 ## Run the website checks
 
-Use Node 24 and leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset for the pre-release checks. Run these commands from `website` after `npm ci`. On Windows, the desktop tests use installed Microsoft Edge. On macOS or Linux, install Chromium alongside WebKit with `npx playwright install chromium webkit`.
+Use Node 24. Run these commands from `website` after `npm ci`. On Windows, the desktop tests use installed Microsoft Edge. On macOS or Linux, install Chromium alongside WebKit with `npx playwright install chromium webkit`.
 
 ```powershell
 npx playwright install webkit
@@ -27,9 +27,9 @@ Use the [Next.js Node.js server](https://nextjs.org/docs/app/getting-started/dep
 | Install | `npm ci --include=dev` |
 | Build | `npm run build` |
 | Start | `npm start` |
-| Pre-release downloads | Leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset at build time |
+| Public beta | Pin the approved GitHub tag and installer in `app/installer.ts` |
 
-Keep the preview private. Serve the site at the origin root with the Next.js image optimizer available. Check that direct visits to `/pets` and `/setup#troubleshooting` work, and verify **Coming soon** before sharing any build. This setup requires no accounts, API keys or analytics.
+Serve the site at the origin root with the Next.js image optimizer available. Check direct visits to `/pets` and `/setup#troubleshooting`. For each beta, verify the public installer against the SHA-256 on GitHub, then update the pinned version, setup copy and exact URLs in `tests/navigation.spec.mjs`. The website needs no account, API keys or analytics.
 
 ## Test on an Android phone over USB
 
@@ -53,7 +53,7 @@ When done, [remove the mapping](https://android.googlesource.com/platform/packag
 - Try a different companion on Home. Use Choose this pet in the gallery to save the website favorite independently of the desktop app.
 - Switch between the sun and moon themes and try a narrow viewport.
 - Reload with reduced motion enabled. The site should show a still portrait and skip the 3D import. It also uses stills for data saver, low reported memory or CPU capacity, or unavailable WebGL.
-- Coming soon is disabled. There is no email form, tracking script or download.
+- **Download beta** links to the public Windows x64 installer. Check the test signature and checksum link below it.
 
 ## Edit the content
 
@@ -63,7 +63,7 @@ A character folder may include a square transparent `portrait.webp` for the card
 
 ## Windows handoff
 
-Use **Get this pet** in a gallery preview with the [locally installed Windows build](../desktop/DISTRIBUTION.md). If the browser cannot launch Mochi, the fallback appears alongside the existing browser favorite. Keep the release version unset while public downloads are disabled.
+Use **Get this pet** in a gallery preview with the [installed Windows build](../desktop/DISTRIBUTION.md). If the browser cannot launch Mochi, the fallback offers the beta and a setup link alongside the browser favorite.
 
 ## Pets gallery
 
@@ -82,7 +82,7 @@ Visit [Features](http://localhost:3000/features) or use the link in the top navi
 1. Play the focus demo. Pause, wait a second and resume. The timer should stop while paused, then change from focus to a five-minute break.
 2. Play the XP demo and watch level 3 become level 4. Replay to reset.
 3. Play the daily streak demo. Thursday gets a check and the count reaches four.
-4. Play the reminder demo. At 4 PM, Pip reminds you about a lab report due in one hour.
+4. Play the reminder demo. At 30 active minutes, Pip suggests a water break.
 5. Enable the sound button in the header and replay a demo. The start and completion cues use variations of an original bubble sound. Mute it to stop playback.
 6. Switch themes, follow the Home link and come back. Both toggles keep their state during in-app navigation.
 
@@ -94,7 +94,7 @@ Developer reactions to Git, builds and test results are marked Coming soon.
 
 Open [How it works](http://localhost:3000/how-it-works) from the header or **Try the demo** near the bottom of Home. On a phone, open the menu next to the sound button. Select a numbered step or use **Next step**. Each demo ends on its last frame so you can pause, replay or move on at your own pace.
 
-1. **Download Mochi** shows the Windows download filling up in six seconds. The illustrated laptop is a simulation. The real button stays disabled until an approved release.
+1. **Download Mochi** shows the Windows download filling up in six seconds. Only the separate **Download beta** link downloads the Windows installer.
 2. **Choose your pet** lets you click a portrait on the laptop. Try Pip or Ember. The pet stays with you through the tour. Refresh to return to your gallery favorite.
 3. **Start a focus session** takes eight seconds to show 25 minutes of focus followed by a five-minute break. Pause, resize the window and resume. The pet should stay visible and the countdown should pick up where it paused.
 4. **Level up together** adds 30 example XP to the meter and advances from level 3 to 4. Use **Start over** to return to the first demo. The tour never writes XP or starts a desktop session.
@@ -105,10 +105,10 @@ Try the moon and speaker controls. With reduced motion enabled, the player waits
 
 Open [Setup guide](http://localhost:3000/setup) in the main navigation. On mobile, use the menu beside the speaker. The guide uses Pip’s portrait and an illustrated book, so reading the instructions does not load a 3D model.
 
-1. Leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset. Check that **Coming soon** is disabled and **Try the demo** opens the walkthrough.
+1. Check that **Download beta** points to the approved Windows x64 installer and **Try the demo** opens the walkthrough.
 2. Use all four section links. Check the Windows steps and the **Coming soon** status for both macOS and Linux.
 3. In **Troubleshooting** and **FAQs**, focus a question with Tab. Press Enter to expand it and Space to collapse it. Open several answers together and switch themes.
 4. Try a narrow phone layout. Check that shortcuts and help links fit, and that **Back to top** returns to the guide heading.
 5. In a gallery preview, select **Get this pet**. The fallback link opens [Troubleshooting](http://localhost:3000/setup#troubleshooting). The browser may prompt to open the desktop app.
 
-Keep the instructions aligned with [the Windows build and verification guide](../desktop/DISTRIBUTION.md). The local test installer is never linked from the public site.
+Keep the instructions aligned with [the Windows build and verification guide](../desktop/DISTRIBUTION.md). Describe the test signature wherever the public beta is offered.

@@ -1,6 +1,8 @@
-# Windows test distribution
+# Windows beta distribution
 
-This branch builds a **local test installer** for Windows x64. The build does not publish a GitHub release, enable the public website download or add a trusted root certificate.
+The [0.1.3 public beta](https://github.com/shivasync0/Mochi/releases/tag/v0.1.3) is a Windows x64 prerelease signed with the local test certificate. Windows may show an unknown publisher warning. Leave system protections in place if installation is blocked. The release includes a checksum and third-party notices. Beta upgrades are manual.
+
+Running the packaging script creates local files only. Publication is a separate step. Keep local configuration, test keys, packs and the staged updater manifest out of the public beta.
 
 ## 1. Desktop controls
 
@@ -63,7 +65,7 @@ Only one app should run. A link during a work session waits for the break. Try `
 
 From the repository root in another terminal run `cd website`, then `npm ci` on a fresh checkout and `npm run dev`. Open [Pets](http://localhost:3000/pets), select a character and click **Get this pet**. Accept the browser's open-app prompt. **Choose this pet** still saves a favorite in this browser only.
 
-An ordinary web page cannot reliably determine whether this NSIS handler is installed. After a launch attempt it shows an installation fallback. The public button stays disabled with **Coming soon** until an approved website build specifies `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` and a matching release exists. No test installer is exposed.
+An ordinary web page cannot reliably determine whether this NSIS handler is installed. After a launch attempt it shows an installation fallback. The public beta URL in `website/app/installer.ts` targets the approved prerelease directly, independently of the stable update channel.
 
 ## Pack format and trust
 
@@ -73,4 +75,4 @@ The six bundled pets are already installed. Selecting one needs no network. For 
 
 Before accepting a pack the app verifies its signature against the embedded pack public key, checks the ID and format, verifies each file's SHA-256 digest, checks size limits and rejects model references to external resources. It rechecks stored packs on startup and a selected GLB before loading. The placeholder code comes from the bundled app. The file limits are 48 MiB for the pack, 32 MiB for the GLB, 1 MiB for the portrait and 16 KiB for config. Only the selected model is instantiated in Three.js.
 
-The approved official host is [shivasync0/Mochi Releases](https://github.com/shivasync0/Mochi/releases). A future public distribution needs a trusted Windows signing identity, distinct protected production keys, a signed installer and signature, a matching `latest.json` and the desired signed packs. Publish those together only after separate approval. The test channel's keys cannot authenticate production builds signed by different keys.
+The approved official host is [shivasync0/Mochi Releases](https://github.com/shivasync0/Mochi/releases). A future stable distribution needs a trusted Windows signing identity, distinct protected production keys, a signed installer and signature, a matching `latest.json` and the desired signed packs. Publish those together only after separate approval. The test channel's keys cannot authenticate production builds signed by different keys.
