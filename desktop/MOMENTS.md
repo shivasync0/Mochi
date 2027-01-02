@@ -1,23 +1,25 @@
 # Mochi performances and test guide
 
-## Try it in the browser
-
-From `desktop`, run `npm ci` once on a fresh checkout, then `npm run playroom`. Open [the local playroom](http://127.0.0.1:1426/?play) while the server is running. The playroom uses the same 128 px Mochi, clips, pointer handling, cooldown, volume and choreography as the desktop. Its boundaries are the page and the instruction card. Windows click-through, monitor handling, screen sharing and app window detection need the native build.
-
-Enable sound, try a regular drag and then shake quickly. **Try a shake** plays a complete shake without dragging. Try it three times, allowing the wobble to finish each time, then stroke the head and try again. Choose any of nine scenes in **Play a moment**. Start focus to check that the performance stops. Browser preferences stay in this browser.
-
 ## Try it on Windows
 
 From `desktop`, run `npm ci` on a fresh checkout and then `npm start`. Quit any older installed copy from the tray first. Windows allows one instance of the app. This project keeps the downloaded installer and development build separate.
 
+Right-click the pet or press **C** while it has keyboard focus, then select **Play**. You can also open **Play with your pet…** from the Windows tray. Choose **Moments**, **Moves**, **Faces** or **Rest**, then pick an action. This confirms the current pet and height and plays the action directly on your desktop. Reopen Play to try another one. The menu includes only supported actions. Unpark your pet in the tray for travel actions. For **Window perch** and **Hide & seek**, leave a floating window with space above it on the pet’s display.
+
+**Try a shake** plays a full reaction hands-free. Try it three times within 30 seconds, waiting for the wobble to finish each time, then stroke the head and repeat. **Focus · 25 min** starts an actual session. End it from the tray to return to Play. Full screen and screen sharing pause previews.
+
 Select Mochi. In the chooser, use the sliders icon for Activity, break reminders, volume, mute and screen sharing mode. These choices save on this PC. The default is Normal activity, 30 active minutes and muted sound. Sound uses three original short recordings in `public/effects`. Only one can start in any five-second period.
 
-**Ctrl+Shift+D** opens Moment rehearsal while the pet or chooser has keyboard focus. If clicks are locked, use the tray to open Settings first. Choose a button to play that action on the desktop. Rehearsal uses the chosen character and size. The menu stays unavailable during a timer. Unsupported model actions are disabled. Rehearsal intentionally bypasses the random schedule. For Perch and window hide and seek, leave a floating app window on the pet's display, with enough space above it.
+For developers, **Ctrl+Shift+D** still opens Moment rehearsal while the pet or chooser has keyboard focus. This diagnostic menu also lists unsupported actions as disabled.
+
+## Optional browser rehearsal
+
+From `desktop`, run `npm run playroom`. Open [the local playroom](http://127.0.0.1:1426/?play) while the server is running. The playroom uses the same 128 px Mochi, clips, pointer handling, cooldown, volume and choreography as the desktop. Its boundaries are the page and the instruction card. Windows click-through, monitor handling, screen sharing and app window detection need the native build. Browser preferences stay in this browser.
 
 ### Check at 128 px
 
 1. Set the height to 128. Check three or four changes on each Activity setting. Calm schedules 16–20 seconds, Normal 10–20 and Playful 8–13. Travel and direct interaction can delay the next action. The chooser, sleep, quiet mode and focus suspend automatic play. The last four choices are avoided where possible. A restricted pool uses the least recent alternative.
-2. In rehearsal, try **pillow fort**, **balloon leaf** and **chai stall**. Watch for construction, collapse and recovery, then lift, pop and leaf landing, then pouring, an invisible sip and a returning cup. Try clicking through a prop to a window behind it. The props and speech live in a transparent, non-activating window that ignores pointer input.
+2. In **Play → Moments**, try **Pillow fort**, **Balloon & leaf** and **Chai stall**. Watch for construction, collapse and recovery, then lift, pop and leaf landing, then pouring, an invisible sip and a returning cup. Try clicking through a prop to a window behind it. The props and speech live in a transparent, non-activating window that ignores pointer input.
 3. Press **F** halfway through a scene. The props should disappear. End focus with the tray. Watch for the interrupted clip and its props to resume together on the next activity. A completed focus session celebrates during the break. Big actions have higher odds during breaks. A signature becomes due after roughly 30–50 eligible minutes, with a five-minute head start during breaks. Time spent asleep, hidden or in presentation mode is excluded.
 4. Try **climb** and **perch**. Grab the pet partway up and let go. Check the fall and landing. Perch uses the top of an eligible window and stops when that edge is no longer available. **Z** alternates sleep and wake. The sleep style rotates. Try **juggle**, **catch leaf**, **dance**, **peek** and the expressions individually.
 5. Drag normally, including a small correction. No complaint should appear. Try a fast left-right-left-right movement of at least 30 logical pixels in each direction within 235 ms per stroke and 680 ms for all four. Shake again within 30 seconds. Check the giggle, the seven rotating complaints, flailing limbs, wobble, spinning gold irises and pout. A fast release should keep the bubble readable. Repeat at the top corners of the monitor. A third shake gives a longer sulk. Rub the pet gently to reset the sequence. Check mute and the five-second cooldown.

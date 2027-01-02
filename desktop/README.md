@@ -1,12 +1,18 @@
 # Mochi • Windows prototype
 
-[Activity, reminders, shake reactions, Ctrl+Shift+D and the animation handoff](MOMENTS.md)
+[Desktop Play menu, reminders, shake reactions and the animation handoff](MOMENTS.md)
 
 Run `npm start` from this folder in PowerShell. On a fresh checkout run `npm ci` first. Development uses Node 24, Rust stable x64 MSVC, Visual Studio C++ Build Tools, and WebView2.
 
 The launcher uses the installed compiler with a Windows SDK extracted from Microsoft NuGet packages in %LOCALAPPDATA%\MochiBuild. It sets paths only for the process it starts. The initial setup needs Internet access and the first Rust compilation can take several minutes. With a full system SDK you can also use `npm run tauri dev` directly.
 
 [Windows installer, tray controls, bookmarks and verification](DISTRIBUTION.md)
+
+## Play on your desktop
+
+Right-click your pet and select **Play**, or use **Play with your pet…** in the Windows tray. Choose an action to save the displayed pet and height, close the chooser and play it on your desktop. **Back to pets** returns to the chooser without saving.
+
+Mochi has nine **Moments**, 15 **Moves**, nine **Faces** and seven **Rest** options. **Try a shake** plays the reaction hands-free. **Focus · 25 min** starts a real session. Use the speaker and slider for sound. The menu shows only actions supported by the current pet. Unpark your pet in the tray to unlock travel actions.
 
 ## Browser rehearsal
 
