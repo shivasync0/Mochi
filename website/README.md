@@ -2,6 +2,23 @@
 
 From this directory in PowerShell, run `npm ci` once, then `npm run dev`. Open http://localhost:3000. For a production preview run `npm run build` and then `npm start`.
 
+## Run the website checks
+
+Use Node 24 and leave `NEXT_PUBLIC_MOCHI_WINDOWS_VERSION` unset for the pre-release checks. Run these commands from `website` after `npm ci`. On Windows, the desktop tests use installed Microsoft Edge. On macOS or Linux, install Chromium alongside WebKit with `npx playwright install chromium webkit`.
+
+```powershell
+npx playwright install webkit
+npm run build
+npm test
+npm run test:site
+```
+
+Playwright starts the production build at [127.0.0.1:3000](http://127.0.0.1:3000) or reuses an existing server. Stop any development server on that port before testing a fresh build. Failure screenshots go in `test-results`.
+
+- The browser tests cover all five routes, both themes, accessibility scans, portraits, live 3D, the four feature demos, the guided tour, sound and mute.
+- Tests check local link destinations and intercept `mochi://` launches so the installed app stays untouched. The suite checks Microsoft link origins. Open those external links separately to verify their destinations.
+- Before a release, also try the site on a phone. Check touch rotation, scrolling and speaker volume. The mobile tests use WebKit emulation and verify browser audio events.
+
 ## Check the page
 
 - Move your pointer across the hero. Click the pet about a second apart to cycle through a double hop, spin, bow and wiggle. Turn on the speaker icon to hear the effects. Sound is off on each fresh page load.
