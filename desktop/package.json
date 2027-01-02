@@ -10,7 +10,7 @@
     "rig": "node ../shared/prepare.mjs && node art/export.mjs && node art/check.mjs",
     "pretest": "node ../shared/prepare.mjs",
     "dev": "vite",
-    "test": "node --test controls.test.mjs mochi.test.mjs pets.test.mjs behavior.test.mjs life.test.mjs",
+    "test": "node --test controls.test.mjs mochi.test.mjs pets.test.mjs behavior.test.mjs life.test.mjs living.test.mjs",
     "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File run.ps1",
     "build": "tsc && vite build",
     "preview": "vite preview",

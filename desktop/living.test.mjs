@@ -1,0 +1,268 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  agenda,
+  intervalMs,
+  breakClock,
+  minute,
+  complaints,
+  temper,
+  shakeDetector,
+  signatures,
+  big,
+  reminders,
+  options,
+} from "./src/living.ts";
+import { context, settings, sound, silence } from "./src/presence.ts";
+import { readFileSync } from "node:fs";
+
+test("8–20 second activity bands and a four-action history, with more fun at breaks", () => {
+  let seed = 76;
+  const draw = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const level of [0, 1, 2]) {
+    for (const rand of [0, 0.25, 0.95, 1])
+      assert.ok(
+        intervalMs(level, () => rand) >= 8000 &&
+          intervalMs(level, () => rand) <= 20000,
+      );
+    const counts = [];
+    for (const pause of [false, true]) {
+      let special = 0;
+      const queue = agenda(draw),
+        last = [];
+      for (let i = 0; i < 500; i++) {
+        const x = queue.choose(level, pause, () => true);
+        if (big.includes(x)) special++;
+        assert.ok(!last.includes(x), x);
+        last.push(x);
+        if (last.length > 4) last.shift();
+      }
+      counts.push(special);
+    }
+    assert.ok(counts[1] > counts[0]);
+  }
+  assert.deepEqual(options(), {
+    activity: 1,
+    interval: 30,
+    volume: 32,
+    muted: true,
+    sharing: false,
+  });
+});
+test("rare performances respect eligibility and never immediately repeat", () => {
+  const q = agenda(() => 0);
+  q.advance(24 * minute);
+  assert.ok(!signatures.includes(q.choose(2, true, () => true)));
+  q.advance(6 * minute);
+  assert.ok(
+    !signatures.includes(q.choose(2, true, (id) => !signatures.includes(id))),
+  );
+  const first = q.choose(2, false, () => true);
+  assert.ok(signatures.includes(first));
+  q.advance(30 * minute);
+  const second = q.choose(2, true, () => true);
+  assert.ok(signatures.includes(second));
+  assert.notEqual(first, second);
+});
+test("break clock counts active time, holds due reminders, snoozes, rotates and expires in ten seconds", () => {
+  const clock = breakClock();
+  let now = 0;
+  function tick(idle = 0, hold = false, minutes = 30) {
+    return clock.tick(now, idle, minutes, hold);
+  }
+  function advance(seconds, idle = 0, hold = false) {
+    let message;
+    for (let i = 0; i < seconds; i++) {
+      now += 1000;
+      message = tick(idle, hold);
+    }
+    return message;
+  }
+  tick();
+  assert.equal(advance(1799), null);
+  assert.equal(advance(120, 61000), null);
+  assert.equal(advance(3, 0, true), null);
+  assert.equal(tick(), reminders[0]);
+  assert.equal(advance(9), reminders[0]);
+  assert.equal(advance(1), null);
+  for (const message of reminders.slice(1)) {
+    clock.answer(true);
+    assert.equal(advance(299), null);
+    assert.equal(advance(1), message);
+  }
+  clock.answer();
+  assert.equal(advance(1799), null);
+  tick(5 * minute);
+  assert.equal(advance(10), null);
+  assert.equal(tick(0, false, 0), null);
+  now += 30 * minute;
+  assert.equal(tick(), null);
+});
+test("ordinary drags, jitter and a single correction do not trigger a shake", () => {
+  const sensor = shakeDetector();
+  function trace(positions, dt = 80, vertical = false) {
+    sensor.reset(0, 0, 0);
+    return positions.some((p, i) =>
+      sensor.move(vertical ? 0 : p, vertical ? p : 0, (i + 1) * dt),
+    );
+  }
+  const series = [50, -40, 52, -46];
+  assert.equal(trace([35, 70, 105, 140, 200, 120]), false);
+  assert.equal(trace([2, -3, 4, -8, 4, -19]), false);
+  assert.equal(trace(series, 460), false);
+  assert.ok(trace(series));
+  const vertical = shakeDetector();
+  vertical.reset(0, 0, 0);
+  assert.ok(series.some((p, i) => vertical.move(0, p, 80 * (i + 1))));
+});
+test("shake responses escalate and petting restores trust", () => {
+  const a = temper(() => 0.42);
+  assert.equal(a.shake(0).level, 1);
+  assert.equal(a.shake(100).level, 2);
+  let previous = "";
+  for (let i = 0; i < 50; i++) {
+    const { level, line } = a.shake(200 * i + 200);
+    assert.equal(level, 3);
+    assert.ok(complaints.includes(line));
+    assert.notEqual(previous, line);
+    previous = line;
+  }
+  a.forgive();
+  assert.equal(a.shake(11000).level, 1);
+});
+test("desktop sound gate applies volume, mute, quiet states and cooldown", (t) => {
+  let n = 0,
+    paused = 0,
+    now = 0;
+  t.mock.method(performance, "now", () => now);
+  globalThis.Audio = class {
+    play() {
+      n++;
+      assert.equal(this.volume, 0.26);
+      return Promise.resolve();
+    }
+    pause() {
+      paused++;
+    }
+  };
+  t.after(() => {
+    silence();
+    delete globalThis.Audio;
+    Object.assign(settings, options());
+    context.focus = context.quiet = false;
+  });
+  settings.volume = 26;
+  sound("pet");
+  assert.equal(n, 0);
+  settings.muted = false;
+  sound("boing");
+  now = 4999;
+  sound("pet");
+  assert.equal(n, 1);
+  now = 5000;
+  sound("jingle");
+  assert.equal(n, 2);
+  assert.equal(paused, 1);
+  now = 10000;
+  context.quiet = true;
+  sound("squeak");
+  context.quiet = false;
+  settings.sharing = true;
+  sound("pet");
+  settings.sharing = false;
+  context.focus = true;
+  sound("pet");
+  assert.equal(n, 2);
+});
+test("all new actions contain genuine rig tracks; missing models cannot select them", async () => {
+  const bytes = readFileSync("../shared/characters/mochi/model.glb");
+  const asset = JSON.parse(
+    bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)),
+  );
+  const { lengths } = await import("./art/encore.mjs");
+  for (const name of Object.keys(lengths)) {
+    const clip = asset.animations.find((a) => a.name === name);
+    assert.ok(clip && clip.channels.length > 2, name);
+    const joint =
+      name === "perch"
+        ? "LowerLeg"
+        : name === "wobble"
+          ? "Eye_"
+          : name === "tail_hug"
+            ? "Tail_"
+            : name === "flail"
+              ? "UpperArm"
+              : "Hips";
+    assert.ok(
+      clip.channels.some((c) =>
+        asset.nodes[c.target.node].name.startsWith(joint),
+      ),
+      name,
+    );
+  }
+  const { available } = await import("./src/acts.ts");
+  for (const id of signatures)
+    assert.equal(available({ clipDuration: () => 0 }, id), false);
+});
+
+test("interrupted scenes release props and resume at the same clip time", async (t) => {
+  const { acts } = await import("./src/acts.ts");
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  globalThis.window = { setTimeout };
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.cancelAnimationFrame;
+    context.focus = false;
+  });
+  const seen = [];
+  const stage = {
+    clipDuration: () => 7.2,
+    clip: (...args) => seen.push(args),
+    faceFront() {},
+    previewExpression() {},
+  };
+  const scene = acts(
+    stage,
+    () => ({ height: 181, dpi: 1 }),
+    () => {},
+    new AbortController().signal,
+  );
+
+  assert.equal(scene.start("pillow_fort"), true);
+  now = 3440;
+  scene.pause();
+  context.focus = true;
+  assert.equal(scene.scene, false);
+  assert.equal(scene.start("chai_stall"), false);
+  now += 25 * minute;
+  context.focus = false;
+  assert.ok(scene.resume(() => true));
+  assert.equal(seen[1][0], "pillow_fort");
+  assert.equal(seen[1][2], 3.44);
+  assert.equal(scene.scene, true);
+  scene.stop();
+  assert.equal(scene.scene, false);
+});
+
+test("a perch must fit the chosen work area and floating window", async () => {
+  const { edgePosition } = await import("./src/acts.ts");
+  const p = {
+    left: -2000,
+    right: -312,
+    top: 0,
+    floor: 904,
+    height: 270,
+    width: 312,
+  };
+  context.edge = [-1930, 510, -1150];
+  const target = edgePosition(p);
+  assert.ok(target.x >= -1930 && target.x + p.width <= -1150);
+  assert.ok(Math.abs(target.y + 270 * 0.77 - 510) < 0.001);
+  context.edge = [350, 410, 1110];
+  assert.equal(edgePosition(p), undefined);
+  context.edge = [-1800, 4, -400];
+  assert.equal(edgePosition(p), undefined);
+  context.edge = null;
+});
