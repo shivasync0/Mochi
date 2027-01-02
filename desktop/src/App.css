@@ -93,7 +93,7 @@ small,
   font: 600 24px "Fredoka Variable";
 }
 .brand svg,
-header > * {
+.chooser header > * {
   pointer-events: none;
 }
 .star {

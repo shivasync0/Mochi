@@ -7,7 +7,11 @@ export function Scenery() {
   const [scene, set] = useState<Scene | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri()) {
+      const update = (e: Event) => set((e as CustomEvent<Scene | null>).detail);
+      window.addEventListener("preview-scene", update);
+      return () => window.removeEventListener("preview-scene", update);
+    }
     let gone = false,
       received = false;
     const hook = listen<Scene | null>("scene", (e) => {

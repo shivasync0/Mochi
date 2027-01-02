@@ -107,7 +107,11 @@ export type Scene = {
 };
 let pendingScene = Promise.resolve();
 export function scenery(scene: Scene | null) {
-  if (!isTauri()) return;
+  if (!isTauri()) {
+    if (typeof window !== "undefined" && window.dispatchEvent)
+      window.dispatchEvent(new CustomEvent("preview-scene", { detail: scene }));
+    return;
+  }
   pendingScene = pendingScene
     .then(() => invoke<void>("scenery", { scene }))
     .catch(console.error);

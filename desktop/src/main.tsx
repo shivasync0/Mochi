@@ -5,7 +5,9 @@ import "@fontsource-variable/nunito";
 import "./App.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
-if (location.search === "?scenery") {
+if (import.meta.env.DEV && location.search === "?play") {
+  void import("./Playroom").then(({ Playroom }) => root.render(<Playroom />));
+} else if (location.search === "?scenery") {
   // Speech alone should never load a second copy of the pet or the 3D engine.
   void import("./Scenery").then(({ Scenery }) => root.render(<Scenery />));
 } else {

@@ -1,0 +1,155 @@
+.playroom {
+  display: grid;
+  grid-template-rows: auto minmax(390px, 1fr) auto;
+  overflow: auto;
+  background: #fffcf4;
+}
+.playroom header,
+.playroom footer,
+.playroom header b,
+.playroom .sound-controls,
+.playroom button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.playroom header {
+  justify-content: space-between;
+  padding: 16px 5%;
+  border-bottom: 1px solid #ebddcb;
+}
+.playroom header b {
+  font: 600 27px "Fredoka Variable";
+  color: #ac4021;
+}
+.playroom button,
+.playroom select {
+  color: #533829;
+  font: 800 15px "Nunito Variable";
+  cursor: pointer;
+  padding: 10px 16px;
+  background: white;
+  border: 1px solid #dfcdb6;
+  border-radius: 16px;
+}
+.playroom input {
+  accent-color: #08766a;
+  width: clamp(65px, 14vw, 128px);
+}
+.playroom .yard {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle, #f2cc9966 1.4px, transparent 1.5px) 0 0/25px 25px,
+    linear-gradient(#ffe8cc, #fff4df);
+  border-bottom: 3px solid #efd6b4;
+}
+.playroom .player {
+  width: 208px;
+  height: 181px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+}
+.playroom .player > canvas {
+  cursor: grab;
+}
+.playroom .player > canvas:active {
+  cursor: grabbing;
+}
+.playroom .effects {
+  width: 394px;
+  height: 466px;
+  position: absolute;
+  bottom: 0;
+  left: -93px;
+  pointer-events: none;
+}
+.playroom .card-edge {
+  position: absolute;
+  top: clamp(184px, 41%, calc(100% - 210px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 93%);
+  min-height: 155px;
+  border: 2px solid #ebc89e;
+  border-radius: 24px;
+  box-shadow: 0 6px #edb87735;
+  background: #fffcf2;
+  text-align: center;
+  padding: 12px 16px 21px;
+}
+.playroom .card-edge div {
+  display: flex;
+  gap: 6px;
+}
+.playroom i {
+  display: block;
+  background: #ef8959;
+  border-radius: 100%;
+  width: 9px;
+  height: 9px;
+}
+.playroom i:nth-child(2) {
+  background: #efb543;
+}
+.playroom i:last-child {
+  background: #68b5a0;
+}
+.playroom h1 {
+  font: 600 clamp(23px, 4vw, 32px) "Fredoka Variable";
+  margin: 3px 0 6px;
+  letter-spacing: -0.5px;
+}
+.playroom p {
+  max-width: 330px;
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0 auto;
+}
+.playroom footer {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 16px 12px;
+}
+.playroom .practice {
+  color: white;
+  background: #086960;
+  border-color: #086960;
+}
+.playroom button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 530px) {
+  .playroom header {
+    padding: 10px;
+  }
+  .playroom button,
+  .playroom select {
+    font-size: 13px;
+    padding: 8px;
+    gap: 5px;
+  }
+  .playroom header b {
+    font-size: 22px;
+  }
+  .playroom footer {
+    gap: 6px;
+  }
+  .playroom .card-edge {
+    top: 184px;
+  }
+}
+
+.playroom .card-edge {
+  transition: opacity 0.18s ease;
+}
+.playroom
+  .yard:has(.effects canvas, .line, .player > canvas:active)
+  .card-edge {
+  opacity: 0;
+}
+#root .playroom .effects .line.shake {
+  margin-left: var(--bubble-x, 0px);
+  transform: translate(-50%, var(--bubble-y, 0px));
+}

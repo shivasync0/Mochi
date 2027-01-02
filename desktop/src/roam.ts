@@ -47,10 +47,23 @@ export async function roam(
   setTimer: (s: ReturnType<typeof session>) => void,
   prefs = { parked: false, locked: false, monitor: "" },
   prompt: (text: string) => void = () => {},
+  preview?: {
+    area: NonNullable<Awaited<ReturnType<typeof currentMonitor>>>;
+    surface: Pick<
+      ReturnType<typeof getCurrentWindow>,
+      | "outerSize"
+      | "outerPosition"
+      | "setSize"
+      | "setPosition"
+      | "setAlwaysOnTop"
+      | "setIgnoreCursorEvents"
+    >;
+    cursor: { x: number; y: number };
+  },
 ) {
-  const win = getCurrentWindow();
+  const win = preview?.surface ?? getCurrentWindow();
   const [monitor, size, pos] = await Promise.all([
-    currentMonitor(),
+    preview?.area ?? currentMonitor(),
     win.outerSize(),
     win.outerPosition(),
   ]);
@@ -433,6 +446,18 @@ export async function roam(
     "mochi-control",
     (e) => {
       const id = (e as CustomEvent<string>).detail;
+      if (preview && id.startsWith("try-") && !blocked()) {
+        const action = id.slice(4);
+        if (available(stage, action)) {
+          clearTimeout(schedule);
+          next = 0;
+          show.stop();
+          sleeping = false;
+          stage.faceFront();
+          perform(action);
+        }
+        return;
+      }
       if (id === "screens" || id.startsWith("screen-")) void relocate();
       if (id === "done" || id === "later") {
         clock.answer(id === "later");
@@ -705,7 +730,7 @@ export async function roam(
     if (busy || working || sleeping || document.hidden) return;
     busy = true;
     try {
-      const cursor = await cursorPosition();
+      const cursor = preview?.cursor ?? (await cursorPosition());
       if (!signal.aborted && !working) {
         cursorX = cursor.x;
         stage.look(
@@ -733,7 +758,8 @@ export async function roam(
     stage.faceFront();
   });
   void move();
-  if (prefs.monitor !== undefined && canvas.clientWidth) void relocate();
+  if (!preview && prefs.monitor !== undefined && canvas.clientWidth)
+    void relocate();
   if (audition.next) {
     const id = audition.next;
     audition.next = "";

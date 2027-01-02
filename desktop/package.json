@@ -10,6 +10,7 @@
     "rig": "node ../shared/prepare.mjs && node art/export.mjs && node art/check.mjs",
     "pretest": "node ../shared/prepare.mjs",
     "dev": "vite",
+    "playroom": "npm run dev -- --host 127.0.0.1 --port 1426 --open /?play",
     "test": "node --test controls.test.mjs mochi.test.mjs pets.test.mjs behavior.test.mjs life.test.mjs living.test.mjs",
     "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File run.ps1",
     "build": "tsc && vite build",
