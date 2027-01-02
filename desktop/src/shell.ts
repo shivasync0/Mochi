@@ -35,7 +35,7 @@ export function useShell(
   chooser: boolean,
   timer: boolean,
   working: boolean,
-  open: () => void,
+  open: (play?: boolean) => void,
   stage: RefObject<ReturnType<typeof mountScene> | null>,
 ) {
   const [bookmark, mark] = useState("");
@@ -139,8 +139,9 @@ export function useShell(
       return;
     }
     switch (id) {
+      case "play":
       case "chooser":
-        if (!timer) open();
+        if (!timer) open(id === "play");
         return;
       case "lock":
         preferences.locked = !preferences.locked;

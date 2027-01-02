@@ -4,23 +4,13 @@ import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
 import { PawPrint, Volume2, VolumeX, MoveHorizontal } from "lucide-react";
 import { mountScene } from "../generated/engine/renderer";
 import { load, pets } from "./registry";
+import { storyNames } from "./library";
 import { signatures } from "./living";
 import { context, settings, save, notify } from "./presence";
 import { Scenery } from "./Scenery";
 import { roam } from "./roam";
 import "./playroom.css";
 
-const names = [
-  "Pillow fort",
-  "Balloon & leaf",
-  "Chai stall",
-  "Doodle",
-  "Hide & seek",
-  "Kite",
-  "Rain cloud",
-  "Paper plane",
-  "Ninja",
-];
 function send(detail: string) {
   window.dispatchEvent(new CustomEvent("mochi-control", { detail }));
 }
@@ -225,9 +215,9 @@ export function Playroom() {
           <option value="" disabled>
             Play a moment
           </option>
-          {signatures.map((id, i) => (
+          {signatures.map((id) => (
             <option key={id} value={id}>
-              {names[i]}
+              {storyNames[id]}
             </option>
           ))}
         </select>

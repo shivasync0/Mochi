@@ -16,8 +16,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { settings, save, sound, watchContext, audition } from "./presence";
 import { Preferences } from "./Preferences";
 import { progress } from "./progress";
-import { available } from "./acts";
+import { PlayMenu } from "./PlayMenu";
+import { available, moving } from "./acts";
 import {
+  Gamepad2,
   Settings2,
   Volume2,
   VolumeX,
@@ -73,9 +75,10 @@ export default function App() {
   );
   const [height, setHeight] = useState(initialHeight);
   const [draft, setDraft] = useState(height);
+  const [ready, setReady] = useState(false);
   const [canExpress, setCanExpress] = useState(false);
   const [mood, setMood] = useState("");
-  const [panel, setPanel] = useState<"settings" | "test" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "test" | "play" | null>(null);
   const [notice, setNotice] = useState("");
   const [audio, setAudio] = useState(!settings.muted);
   useEffect(watchContext, []);
@@ -100,7 +103,16 @@ export default function App() {
   const stage = useRef<ReturnType<typeof mountScene> | null>(null);
   const choose = useRef<ReturnType<typeof selection> | null>(null);
   const drag = useRef({ start: 0, x: 0, screenX: 0, screenY: 0 });
-  useShell(open, !!timer, !!timer?.working, () => setOpen(true), stage);
+  useShell(
+    open,
+    !!timer,
+    !!timer?.working,
+    (play) => {
+      setOpen(true);
+      setPanel(play ? "play" : null);
+    },
+    stage,
+  );
   const pet = pets[index];
   const stats = progress.read(pet.id);
   useEffect(() => {
@@ -152,6 +164,7 @@ export default function App() {
         load,
         (pet) => {
           view.show(pet);
+          setReady(!!pet);
           setCanExpress(view.expressions().length > 0);
         },
         (e) => {
@@ -289,6 +302,16 @@ export default function App() {
             <div className="brand" data-tauri-drag-region="">
               <PawPrint size={23} fill="currentColor" /> Mochi
             </div>
+            {!timer && (
+              <button
+                aria-expanded={panel === "play"}
+                className="open-play"
+                onClick={() => setPanel(panel === "play" ? null : "play")}
+              >
+                <Gamepad2 size={20} />
+                Play
+              </button>
+            )}
             <Sparkle className="star a" fill="currentColor" />
             <Sparkle className="star b" fill="currentColor" />
             {canExpress ? (
@@ -382,93 +405,114 @@ export default function App() {
       </section>
       {open && (
         <section className="panel">
-          <button
-            className="close tune"
-            title="Activity, breaks and sound"
-            aria-label="Activity settings"
-            onClick={() => setPanel("settings")}
-          >
-            <Settings2 size={18} />
-          </button>
-          <button
-            className="close audio"
-            aria-label="Pet sounds"
-            title="Pet sounds (S)"
-            aria-pressed={audio}
-            onClick={toggleAudio}
-          >
-            {audio ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          </button>
-          <button className="close" aria-label="Close" onClick={close}>
-            <X size={20} />
-          </button>
-          <header data-tauri-drag-region="">
-            <h1>Choose your pet</h1>
-            <div className="growth" aria-label={pet.name + " progress"}>
-              <b>Level {stats.level}</b>
-              <progress
-                aria-label="XP toward next level"
-                value={stats.xp}
-                max={stats.threshold}
-              />
-              <span>
-                {stats.xp}/{stats.threshold} XP
-              </span>
-              <span>{stats.streak}-day streak</span>
-            </div>
-            {!stats.saved && (
-              <small role="status">
-                Progress is only available in this session.
-              </small>
-            )}
-          </header>
-          <div className="cards">
-            {pets.map((p, i) => (
+          {!panel && (
+            <>
               <button
-                key={p.id}
-                aria-pressed={i === index}
-                onClick={() => {
-                  setIndex(i);
-                  sound("select");
-                }}
+                className="close tune"
+                title="Activity, breaks and sound"
+                aria-label="Activity settings"
+                onClick={() => setPanel("settings")}
               >
-                <img src={portrait(p.id)} alt="" />
-                {p.name}
-                {i === index && <Check size={17} />}
+                <Settings2 size={18} />
               </button>
-            ))}
-          </div>
-          <div className="bio" aria-live="polite">
-            <strong>{pet.species || pet.name}</strong>
-            <p>{pet.personality}</p>
-          </div>
-          <label className="petSize">
-            Desktop height
-            <input
-              type="range"
-              min={minHeight}
-              max={maxHeight}
-              value={draft}
-              aria-label="Desktop height"
-              aria-valuetext={draft + " pixels"}
-              onChange={(e) => setDraft(petHeight(e.target.value))}
-            />
-            <output>{draft} px</output>
-          </label>
-          <button className="confirm" onClick={() => confirm(index)}>
-            <Heart size={20} fill="currentColor" />
-            Choose {pet.name}
-          </button>
-          {panel && (
-            <Preferences
-              test={panel === "test"}
+              <button
+                className="close audio"
+                aria-label="Pet sounds"
+                title="Pet sounds (S)"
+                aria-pressed={audio}
+                onClick={toggleAudio}
+              >
+                {audio ? <Volume2 size={18} /> : <VolumeX size={18} />}
+              </button>
+              <button className="close" aria-label="Close" onClick={close}>
+                <X size={20} />
+              </button>
+              <header data-tauri-drag-region="">
+                <h1>Choose your pet</h1>
+                <div className="growth" aria-label={pet.name + " progress"}>
+                  <b>Level {stats.level}</b>
+                  <progress
+                    aria-label="XP toward next level"
+                    value={stats.xp}
+                    max={stats.threshold}
+                  />
+                  <span>
+                    {stats.xp}/{stats.threshold} XP
+                  </span>
+                  <span>{stats.streak}-day streak</span>
+                </div>
+                {!stats.saved && (
+                  <small role="status">
+                    Progress is only available in this session.
+                  </small>
+                )}
+              </header>
+              <div className="cards">
+                {pets.map((p, i) => (
+                  <button
+                    key={p.id}
+                    aria-pressed={i === index}
+                    onClick={() => {
+                      setIndex(i);
+                      sound("select");
+                    }}
+                  >
+                    <img src={portrait(p.id)} alt="" />
+                    {p.name}
+                    {i === index && <Check size={17} />}
+                  </button>
+                ))}
+              </div>
+              <div className="bio" aria-live="polite">
+                <strong>{pet.species || pet.name}</strong>
+                <p>{pet.personality}</p>
+              </div>
+              <label className="petSize">
+                Desktop height
+                <input
+                  type="range"
+                  min={minHeight}
+                  max={maxHeight}
+                  value={draft}
+                  aria-label="Desktop height"
+                  aria-valuetext={draft + " pixels"}
+                  onChange={(e) => setDraft(petHeight(e.target.value))}
+                />
+                <output>{draft} px</output>
+              </label>
+              <button className="confirm" onClick={() => confirm(index)}>
+                <Heart size={20} fill="currentColor" />
+                Choose {pet.name}
+              </button>
+            </>
+          )}
+          {panel === "play" ? (
+            <PlayMenu
+              name={pet.name}
               back={() => setPanel(null)}
-              available={(id) => available(stage.current, id)}
-              tryAction={(id) => {
+              parked={preferences.parked}
+              supported={(id) =>
+                ready &&
+                available(stage.current, id) &&
+                !(preferences.parked && moving.has(id))
+              }
+              play={(id) => {
                 audition.next = id;
                 confirm(index);
               }}
             />
+          ) : (
+            panel && (
+              <Preferences
+                test={panel === "test"}
+                back={() => setPanel(null)}
+                available={(id) => available(stage.current, id)}
+                tryAction={(id) => {
+                  audition.next = id;
+                  confirm(index);
+                }}
+              />
+            )
           )}
         </section>
       )}

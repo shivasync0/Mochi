@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { levels, signatures, rests, big, extraFaces } from "./living";
+import { rehearsal, actionLabel } from "./library";
+import { levels } from "./living";
 import { settings, save, sound } from "./presence";
 export function Preferences({
   test,
@@ -35,25 +36,13 @@ export function Preferences({
             window.
           </p>
           <div className="rehearse">
-            {[
-              ...signatures,
-              ...big,
-              ...rests,
-              ...extraFaces,
-              "walk",
-              "sniff",
-              "survey",
-              "happy",
-              "jump",
-              "shake",
-              "reminder",
-            ].map((id) => (
+            {rehearsal.map((id) => (
               <button
                 key={id}
                 onClick={() => tryAction(id)}
                 disabled={!available(id)}
               >
-                {id === "dizzy" ? "tail chase" : id.replace(/_/g, " ")}
+                {actionLabel(id)}
               </button>
             ))}
           </div>

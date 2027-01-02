@@ -39,7 +39,7 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
             "quit" => app.exit(0),
             "visibility" => visibility(app, None),
             id => {
-                if id == "chooser" {
+                if matches!(id, "chooser" | "play") {
                     visibility(app, Some(true));
                 }
                 let _ = app.emit("mochi-menu", id.to_owned());
@@ -118,6 +118,9 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
             label.to_string()
         },
     );
+    if !panel.timer && !panel.sharing {
+        menu = menu.text("play", "Play with your pet…");
+    }
     menu = menu.text(
         "sharing",
         if panel.sharing {

@@ -249,6 +249,17 @@ export async function roam(
   }
   function perform(id: string) {
     if (blocked()) return;
+    if (id === "focus") {
+      toggleTimer();
+      return;
+    }
+    if (id === "wake") {
+      nap("sleep");
+      show.after(stage.clipDuration("sleep") * 1000 + 600, () => {
+        if (sleeping) wake();
+      });
+      return;
+    }
     if (id === "reminder") {
       testUntil = Date.now() + 10000;
       setNotice(reminders[0]);

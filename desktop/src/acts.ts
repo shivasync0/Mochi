@@ -30,11 +30,14 @@ export function available(stage: Stage | null, id: string) {
       "sniff",
       "survey",
       "reminder",
+      "focus",
       "sleep",
     ].includes(id)
   )
     return true;
   if (id === "dizzy") return stage?.hasTail() ?? false;
+  if (id === "wake")
+    return !!stage?.clipDuration("wake") && !!stage?.clipDuration("sleep");
   if (id === "shake")
     return !!stage?.clipDuration("flail") && !!stage?.clipDuration("wobble");
   return !!stage?.clipDuration?.(faceClip[id] || id);
@@ -142,7 +145,15 @@ export function acts(
     if (!seconds) return false;
     active = id;
     began = performance.now() - offset * 1000;
-    if (id === "happy" || id === "jump") stage.play(id);
+    if (
+      id === "happy" ||
+      id === "jump" ||
+      id === "picked_up" ||
+      id === "sit" ||
+      id === "idle" ||
+      id === "sad"
+    )
+      stage.play(id);
     else stage.clip(clip, mood, offset);
     if (props.has(id)) show(id);
     function emotion(t: number, expression: Mood) {
