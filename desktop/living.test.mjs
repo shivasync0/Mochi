@@ -459,6 +459,31 @@ test("window hide and seek follows a real edge, clips the hidden portion, and re
   assert.deepEqual(exit, { x: p.x, y: p.floor, cut: 1 });
 });
 
+test("the desktop Play menu has distinct labels and filters by the loaded rig", async () => {
+  const { rehearsal, categories, actionLabel } =
+    await import("./src/library.ts");
+  const { available } = await import("./src/acts.ts");
+  const { duration } = await import("./art/motion.mjs");
+  const mochi = {
+    clipDuration: (id) => duration[id] ?? 0,
+    hasTail: () => true,
+  };
+  const placeholder = { clipDuration: () => 0, hasTail: () => false };
+  assert.equal(new Set(rehearsal.map(actionLabel)).size, rehearsal.length);
+  assert.deepEqual(categories.Moments, [...signatures]);
+  for (const id of [...rehearsal, "focus"]) assert.ok(available(mochi, id), id);
+  for (const id of [
+    ...signatures,
+    ...categories.Faces,
+    "shake",
+    "wake",
+    "dizzy",
+  ])
+    assert.equal(available(placeholder, id), false, id);
+  for (const id of ["walk", "focus", "sleep", "dance"])
+    assert.ok(available(placeholder, id), id);
+});
+
 test("all nine signature clips are eligible when supported and unavailable during work", async () => {
   const { acts } = await import("./src/acts.ts");
   const { lengths } = await import("./art/encore.mjs");

@@ -302,33 +302,24 @@ test("the exported face blends in a quarter second, with independent lids and ra
   release(pet);
 });
 
-test("a captured drag shakes, wobbles on landing, escalates, and resets after a gentle stroke", async (t) => {
+async function mockDesktop(t) {
   const { mockWindows, mockIPC, clearMocks } =
     await import("@tauri-apps/api/mocks");
-  const { roam } = await import("./src/roam.ts");
   const { context } = await import("./src/presence.ts");
-  const ctl = new AbortController(),
-    calls = [];
-  let now = 1000;
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  t.mock.method(performance, "now", () => now);
-  t.mock.method(Date, "now", () => now);
   globalThis.window = Object.assign(new EventTarget(), {
     setInterval: () => 0,
     setTimeout,
   });
   globalThis.cancelAnimationFrame = () => {};
-  globalThis.requestAnimationFrame = (f) => {
-    f(now + 16);
-    return 1;
-  };
+  globalThis.requestAnimationFrame = () => 1;
   t.after(() => {
-    ctl.abort();
     clearMocks();
     delete globalThis.window;
     delete globalThis.requestAnimationFrame;
     delete globalThis.cancelAnimationFrame;
     context.quiet = false;
+    context.edge = null;
   });
   mockWindows("main");
   mockIPC((cmd) => {
@@ -341,6 +332,56 @@ test("a captured drag shakes, wobbles on landing, escalates, and resets after a 
     if (cmd.endsWith("outer_position")) return position;
     if (cmd.endsWith("outer_size")) return { width: 208, height: 181 };
   });
+}
+
+test("Play hands off each moment, shake, sleep and focus to the desktop once", async (t) => {
+  const { roam } = await import("./src/roam.ts");
+  const { audition, context } = await import("./src/presence.ts");
+  const { signatures } = await import("./src/living.ts");
+  const { duration } = await import("./art/motion.mjs");
+  await mockDesktop(t);
+  // The shake escalation window is shared across desktop sessions.
+  t.mock.method(Date, "now", () => 1000);
+  context.edge = [260, 355, 990, 740];
+  const calls = [];
+  const stage = {
+    clipDuration: (id) => duration[id] ?? 0,
+    clip: (id) => calls.push(id),
+    play: (id) => calls.push(id),
+    look() {},
+    faceFront() {},
+  };
+  const canvas = Object.assign(new EventTarget(), { dataset: {}, style: {} });
+  const first = { shake: "flail", wake: "sleep", focus: "sit" };
+  for (const id of [...signatures, ...Object.keys(first)]) {
+    const ctl = new AbortController();
+    try {
+      audition.next = id;
+      await roam(canvas, stage, 68, "mochi", ctl.signal, () => {});
+      assert.equal(audition.next, "");
+      t.mock.timers.tick(360);
+      assert.deepEqual(calls.splice(0), [first[id] ?? id], id);
+      assert.equal(context.focus, id === "focus");
+    } finally {
+      ctl.abort();
+    }
+  }
+});
+
+test("a captured drag shakes, wobbles on landing, escalates, and resets after a gentle stroke", async (t) => {
+  const { roam } = await import("./src/roam.ts");
+  const { context } = await import("./src/presence.ts");
+  const ctl = new AbortController(),
+    calls = [];
+  let now = 60000;
+  t.after(() => ctl.abort());
+  await mockDesktop(t);
+  t.mock.method(performance, "now", () => now);
+  t.mock.method(Date, "now", () => now);
+  globalThis.requestAnimationFrame = (f) => {
+    f(now + 16);
+    return 1;
+  };
   const stage = {
     carry() {},
     land() {
