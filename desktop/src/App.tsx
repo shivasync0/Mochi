@@ -13,8 +13,11 @@ import { useEffect, useRef, useState } from "react";
 import { isTauri, invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { setSound, sound } from "../generated/engine/sounds";
+import { settings, save, sound, watchContext, audition } from "./presence";
+import { Preferences } from "./Preferences";
+import { available } from "./acts";
 import {
+  Settings2,
   Volume2,
   VolumeX,
   PawPrint,
@@ -74,9 +77,18 @@ export default function App() {
   const [draft, setDraft] = useState(height);
   const [canExpress, setCanExpress] = useState(false);
   const [mood, setMood] = useState("");
-  const [audio, setAudio] = useState(false);
+  const [panel, setPanel] = useState<"settings" | "test" | null>(null);
+  const [notice, setNotice] = useState("");
+  const [audio, setAudio] = useState(!settings.muted);
+  useEffect(watchContext, []);
+  useEffect(() => {
+    const sync = () => setAudio(!settings.muted);
+    window.addEventListener("mochi-presence", sync);
+    return () => window.removeEventListener("mochi-presence", sync);
+  }, []);
   function toggleAudio() {
-    setSound(!audio);
+    save({ muted: audio });
+    if (!audio) sound("squeak");
     setAudio(!audio);
   }
   const [saved, setSaved] = useState(initial);
@@ -193,6 +205,7 @@ export default function App() {
             controller.signal,
             setTimer,
             preferences,
+            setNotice,
           );
         }
       })
@@ -205,6 +218,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [mood]);
   function close() {
+    setPanel(null);
     setDraft(height);
     if (open && saved >= 0) {
       setIndex(saved);
@@ -223,6 +237,7 @@ export default function App() {
     setDraft(chosenHeight);
     setHeight(chosenHeight);
     setSaved(i);
+    setPanel(null);
     setIndex(i);
     setOpen(false);
   }
@@ -230,6 +245,16 @@ export default function App() {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement && e.key.startsWith("Arrow"))
         return;
+      if (e.ctrlKey && e.shiftKey && e.code === "KeyD" && !timer) {
+        e.preventDefault();
+        setOpen(true);
+        setPanel("test");
+        return;
+      }
+      if (panel) {
+        if (e.key === "Escape") setPanel(null);
+        return;
+      }
       if (e.repeat || e.metaKey || e.altKey || e.ctrlKey) return;
       if (timer?.working && e.key !== "Escape") return;
       if (open && e.key.toLowerCase() === "e")
@@ -280,7 +305,25 @@ export default function App() {
             )}
           </>
         )}
-        {timer && !open && (
+        {!open && notice && (
+          <div className="notice-actions" aria-label={notice}>
+            {["Done", "Later"].map((text) => (
+              <button
+                key={text}
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("mochi-control", {
+                      detail: text.toLowerCase(),
+                    }),
+                  )
+                }
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
+        {timer && !open && !notice && (
           <span className="timer" data-working={timer.working}>
             {timer.text}
           </span>
@@ -339,6 +382,14 @@ export default function App() {
       {open && (
         <section className="panel">
           <button
+            className="close tune"
+            title="Activity, breaks and sound"
+            aria-label="Activity settings"
+            onClick={() => setPanel("settings")}
+          >
+            <Settings2 size={18} />
+          </button>
+          <button
             className="close audio"
             aria-label="Pet sounds"
             title="Pet sounds (S)"
@@ -391,6 +442,17 @@ export default function App() {
             <Heart size={20} fill="currentColor" />
             Choose {pet.name}
           </button>
+          {panel && (
+            <Preferences
+              test={panel === "test"}
+              back={() => setPanel(null)}
+              available={(id) => available(stage.current, id)}
+              tryAction={(id) => {
+                audition.next = id;
+                confirm(index);
+              }}
+            />
+          )}
         </section>
       )}
       {linkError && (

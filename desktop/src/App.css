@@ -316,3 +316,104 @@ button.bubble {
   background: #def3e9;
   padding: 2px 6px;
 }
+
+.close.tune {
+  right: 94px;
+}
+.life-panel {
+  position: absolute;
+  inset: 0;
+  background: #fffaf2;
+  z-index: 4;
+  padding: 24px 32px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.life-panel h2 {
+  margin: 12px 0 15px;
+  font:
+    600 30px "Fredoka Variable",
+    sans-serif;
+}
+.life-panel label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-weight: 800;
+  margin-top: 14px;
+}
+.life-panel label b,
+.life-panel select {
+  margin-left: auto;
+  color: #086960;
+}
+.life-panel input {
+  accent-color: #087469;
+  cursor: pointer;
+}
+.life-panel input[type="range"] {
+  width: 100%;
+}
+.life-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.life-panel p,
+.scale {
+  font-size: 13px;
+  color: #74574d;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+}
+.life-panel .return {
+  color: #086960;
+  padding: 4px 0;
+}
+.rehearse {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 14px auto;
+}
+.rehearse button,
+.life-panel select {
+  border: 1px solid #ded2bf;
+  background: white;
+  border-radius: 12px;
+  padding: 8px 4px;
+  font:
+    700 14px "Nunito Variable",
+    sans-serif;
+}
+.rehearse button:hover:enabled {
+  background: #e0f5ed;
+}
+.rehearse button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.notice-actions {
+  display: flex;
+  gap: 5px;
+  position: absolute;
+  top: 1px;
+  z-index: 3;
+}
+.notice-actions button {
+  background: #fff4dc;
+  color: #422b28;
+  border-radius: 12px;
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 17px;
+}
+.notice-actions button:first-child {
+  background: #087169;
+  color: white;
+}

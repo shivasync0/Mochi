@@ -115,10 +115,10 @@ export function agenda(random = Math.random) {
       eligible += ms;
     },
     choose(level: number, onBreak: boolean, allowed: (id: string) => boolean) {
-      if (eligible >= next) {
+      if (eligible >= next || (onBreak && eligible >= next - 5 * minute)) {
         const surprise = rare.pick(signatures.filter(allowed));
         if (surprise) {
-          next = eligible + (30 + random() * 20) * minute;
+          next = eligible + (35 + random() * 15) * minute;
           return history.remember(surprise);
         }
       }

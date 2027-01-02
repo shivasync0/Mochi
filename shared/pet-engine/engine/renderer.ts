@@ -19,7 +19,7 @@ export interface Companion {
     force: number,
     load?: number,
   ) => void;
-  play?(name: string): void;
+  play?(name: string, offset?: number): void;
   clipDuration?(name: string): number;
   root: T.Group;
   update(seconds: number, wallDelta?: number, fatigue?: number): void;
@@ -451,7 +451,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
     },
     play,
     clipDuration: (name: string) => pet?.clipDuration?.(name) ?? 0,
-    clip(name: string, mood?: Mood) {
+    clip(name: string, mood?: Mood, offset = 0) {
       if (!pet?.clipDuration?.(name)) return false;
       if (name !== "flail") {
         yaw = 0;
@@ -459,7 +459,7 @@ export function mountScene(canvas: HTMLCanvasElement, gallery = false) {
         jump = -1;
       }
       extra = name;
-      pet.play?.(name);
+      pet.play?.(name, offset);
       if (mood && face) demo = { mood, until: Infinity };
       return true;
     },

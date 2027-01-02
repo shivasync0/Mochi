@@ -88,7 +88,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
   const bed = actions.get("sleep"),
     wake = actions.get("wake");
   let waking = false;
-  function play(name: string) {
+  function play(name: string, offset = 0) {
     const wakingUp =
       name === "idle" && bed && current === bed && bed.paused && wake;
     const action = wakingUp || actions.get(name);
@@ -106,6 +106,7 @@ export async function readModel(data: ArrayBuffer): Promise<Companion> {
     action.setLoop(hold ? T.LoopOnce : T.LoopRepeat, hold ? 1 : Infinity);
     current?.fadeOut(0.25);
     current = action.reset().fadeIn(0.25).play();
+    if (offset > 0) current.time = Math.min(offset, current.getClip().duration);
   }
   play("idle");
   let last = 0;

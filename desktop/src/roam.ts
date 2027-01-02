@@ -1,6 +1,29 @@
 import { bounds, destination } from "./screens.ts";
 import { minute, pick, session, touch, type Activity } from "./routine.ts";
-import { sound } from "../generated/engine/sounds.ts";
+import {
+  context,
+  settings,
+  sound,
+  notify,
+  sensitive,
+  audition,
+} from "./presence.ts";
+import {
+  agenda,
+  breakClock,
+  intervalMs,
+  rests,
+  shakeDetector,
+  temper,
+  variety,
+  reminders,
+} from "./living.ts";
+import { acts, available, moving, edgePosition } from "./acts.ts";
+
+const history = agenda(),
+  sleepOrder = variety(),
+  clock = breakClock(),
+  attitude = temper();
 import {
   currentMonitor,
   availableMonitors,
@@ -20,6 +43,7 @@ export async function roam(
   signal: AbortSignal,
   setTimer: (s: ReturnType<typeof session>) => void,
   prefs = { parked: false, locked: false, monitor: "" },
+  prompt: (text: string) => void = () => {},
 ) {
   const win = getCurrentWindow();
   const [monitor, size, pos] = await Promise.all([
@@ -63,6 +87,7 @@ export async function roam(
       next.top === top
     )
       return;
+    show.stop();
     if (!sleeping && !working) stage.faceFront();
     const ratio =
       right === left ? 0.5 : clamp((x - left) / (right - left), 0, 1);
@@ -106,57 +131,134 @@ export async function roam(
     }
   }
   let previousPause: "sniff" | "survey" | undefined;
-  let last = "",
-    lastPlay = "",
+  let lastPlay = "",
     sleeping = false,
     pressed = false;
-  let lastTouch = Date.now(),
-    nextPlay = lastTouch + 60000 + Math.random() * 90000;
+  let lastTouch = Date.now();
+  const position = () => ({
+    x,
+    y,
+    left,
+    right,
+    floor,
+    top,
+    dpi,
+    width: size.width,
+    height: size.height,
+  });
+  const show = acts(
+    stage,
+    position,
+    (nx, ny) => {
+      x = nx;
+      y = ny;
+      void move();
+    },
+    signal,
+  );
+  const detector = shakeDetector();
+  let shaken = 0,
+    notice = "",
+    lastTick = Date.now(),
+    testUntil = 0;
+  const setNotice = (value: string) => {
+    if (value === notice) return;
+    notice = value;
+    if (value) show.show("reminder", value);
+    else if (show.scene) show.stop();
+    prompt(value);
+  };
   let cursorX = x,
     hoverUntil = 0;
   let start: number | null = null,
     working = false,
     dozeAt = 0;
   const touches = touch();
-  const idleDelay = () =>
-    (12000 + Math.random() * 15000) * (1 - 0.29 * (stage.attention?.() ?? 0));
+  let next = 0;
   const blocked = () =>
-    working || holding || falling || pressed || signal.aborted;
-  function plan(delay = idleDelay()) {
+    working ||
+    holding ||
+    falling ||
+    pressed ||
+    signal.aborted ||
+    sensitive() ||
+    !!notice;
+  const allowed = (id: string) =>
+    available(stage, id) &&
+    !(prefs.parked && moving.has(id)) &&
+    (id !== "perch" || !!edgePosition(position()));
+  function plan(delay = intervalMs(settings.activity)) {
     clearTimeout(schedule);
     if (blocked() || sleeping) return;
     schedule = window.setTimeout(() => {
       if (blocked()) return;
-      if (start === null && Date.now() - lastTouch > 5 * minute) {
+      if (
+        start === null &&
+        context.idle_ms >= 5 * minute &&
+        Date.now() - lastTouch > 5 * minute
+      ) {
         nap();
         return;
       }
-      const special = Date.now() >= nextPlay;
-      const seeking =
-        !special &&
-        last !== "survey" &&
-        Math.random() < (stage.attention?.() ?? 0) * 0.64;
-      const choice = seeking
-        ? "survey"
-        : pick(special ? lastPlay : last, special, stage.hasTail());
-      if (special) {
-        nextPlay = Date.now() + 90000 + Math.random() * 150000;
-        lastPlay = choice;
+      if (show.resume(allowed)) {
+        plan();
+        return;
       }
-      run(
-        prefs.parked && ["walk", "chase", "peek", "dizzy"].includes(choice)
-          ? last === "sniff"
-            ? "survey"
-            : "sniff"
-          : choice,
-      );
+      const choice = history.choose(settings.activity, start !== null, allowed);
+      if (!choice) {
+        plan();
+        return;
+      }
+      next = Date.now() + intervalMs(settings.activity);
+      perform(choice);
     }, delay);
   }
-  function nap() {
+  function later() {
+    const delay = next
+      ? Math.max(600, next - Date.now())
+      : intervalMs(settings.activity);
+    next = 0;
+    plan(delay);
+  }
+  function perform(id: string) {
+    if (blocked()) return;
+    if (id === "reminder") {
+      testUntil = Date.now() + 10000;
+      setNotice(reminders[0]);
+      return;
+    }
+    if (id === "shake") {
+      shake();
+      show.after(1180, () => {
+        stage.land(200);
+        recover();
+      });
+      return;
+    }
+    if (rests.includes(id)) {
+      nap(id);
+      return;
+    }
+    if (
+      ["walk", "chase", "peek", "sniff", "survey", "dizzy", "sneeze"].includes(
+        id,
+      )
+    ) {
+      run(id as Activity);
+      return;
+    }
+    if (id === "dance") stage.perform("dance", 1, () => sound("jingle"));
+    else show.start(id);
+    later();
+  }
+  function nap(id?: string) {
     clearTimeout(schedule);
+    show.stop();
     sleeping = true;
     stage.faceFront();
-    stage.play("sleep");
+    const choice = id ?? sleepOrder.pick(rests.filter(allowed)) ?? "sleep";
+    if (choice === "sleep") stage.play("sleep");
+    else stage.clip(choice, "Sleepy");
   }
   function wake() {
     sleeping = false;
@@ -171,7 +273,7 @@ export async function roam(
       plan();
       return;
     }
-    last = activity;
+
     const mid = (left + right) / 2;
     if (activity === "walk" || activity === "chase" || activity === "peek") {
       // Pursue the latest horizontal cursor position, with a small overshoot.
@@ -198,7 +300,7 @@ export async function roam(
           }
           stage.perform("tumble", direction);
         }
-        plan();
+        later();
       };
       if (distance < 1) {
         finish();
@@ -225,7 +327,7 @@ export async function roam(
     } else {
       stage.faceFront();
       stage.perform(activity, Math.random() < 0.5 ? -1 : 1);
-      plan();
+      later();
     }
   }
   async function quiet(on: boolean) {
@@ -248,7 +350,7 @@ export async function roam(
   }
   function cancelSession() {
     start = null;
-    working = false;
+    working = context.focus = false;
     setTimer(null);
     void quiet(false);
     wake();
@@ -263,9 +365,12 @@ export async function roam(
     }
     setTimer(state);
     if (working && !state.working) {
-      working = false;
+      working = context.focus = false;
       void quiet(false);
-      stage.perform("dance", 1, () => sound("finish"));
+      if (!sensitive()) {
+        stage.perform("dance", 1, () => sound("finish"));
+        history.remember("dance");
+      }
       lastTouch = now;
       plan();
     } else if (working && now >= dozeAt) {
@@ -278,7 +383,11 @@ export async function roam(
       cancelSession();
       return;
     }
-    if (blocked()) return;
+    if (working || pressed || holding || falling || signal.aborted) return;
+    setNotice("");
+    show.pause();
+    context.focus = true;
+    notify();
     start = Date.now();
     working = true;
     sleeping = false;
@@ -296,6 +405,13 @@ export async function roam(
     (e) => {
       const id = (e as CustomEvent<string>).detail;
       if (id === "screens" || id.startsWith("screen-")) void relocate();
+      if (id === "done" || id === "later") {
+        clock.answer(id === "later");
+        testUntil = 0;
+        setNotice("");
+        plan();
+        return;
+      }
       if (id === "focus") toggleTimer();
       if (id === "resume" && !blocked()) {
         // A bookmark is consumed only once a new session actually starts.
@@ -305,6 +421,7 @@ export async function roam(
       }
       if (id === "lock") void quiet(working);
       if (id === "park" && !blocked() && !sleeping) {
+        show.stop();
         stage.faceFront();
         plan();
       }
@@ -312,7 +429,89 @@ export async function roam(
     { signal },
   );
   if (prefs.locked) void quiet(false);
-  const tick = window.setInterval(timerTick, 500);
+  let wasQuiet = sensitive(),
+    activity = settings.activity,
+    previousIdle = context.idle_ms;
+  function adjust() {
+    if (wasQuiet !== sensitive()) {
+      wasQuiet = sensitive();
+      if (wasQuiet) {
+        clearTimeout(schedule);
+        setNotice("");
+        show.pause();
+        shaken = 0;
+        if (!holding && !falling && !sleeping && !working) stage.faceFront();
+      } else plan();
+    }
+    if (activity !== settings.activity) {
+      activity = settings.activity;
+      if (!show.active) plan();
+    }
+  }
+  window.addEventListener("mochi-presence", adjust, { signal });
+  const tick = window.setInterval(() => {
+    timerTick();
+    const now = Date.now();
+    // Quiet focus time can earn a surprise, but only a break may show it.
+    if (!sensitive() && !sleeping)
+      history.advance(Math.min(1000, Math.max(0, now - lastTick)));
+    lastTick = now;
+    if (
+      sleeping &&
+      previousIdle >= 5 * minute &&
+      context.idle_ms < 1000 &&
+      !sensitive()
+    )
+      wake();
+    previousIdle = context.idle_ms;
+    const hold =
+      working ||
+      sensitive() ||
+      holding ||
+      pressed ||
+      falling ||
+      sleeping ||
+      prefs.locked ||
+      !!show.active ||
+      (!notice && show.scene);
+    const line = clock.tick(now, context.idle_ms, settings.interval, hold);
+    if (!hold && testUntil > now) return;
+    const before = notice;
+    setNotice(line || "");
+    if (notice && !before) {
+      clearTimeout(schedule);
+      stage.faceFront();
+      sound("squeak");
+    }
+    if (!notice && before) plan();
+  }, 500);
+  function shake() {
+    if (working || sensitive()) return;
+    const { line, level } = attitude.shake(Date.now());
+    shaken = level;
+    stage.clip("flail", level === 1 ? "Giggling" : "Amazed");
+    show.show("shake", line, level);
+    sound(level === 1 ? "squeak" : "boing");
+  }
+  function recover() {
+    const tier = shaken;
+    shaken = 0;
+    if (!tier || sensitive()) {
+      plan();
+      return;
+    }
+    show.stop(false);
+    show.start("Dizzy");
+    show.after(2270, () => {
+      show.stop();
+      if (tier >= 3) show.start("Sulky");
+      else {
+        stage.perform("pout");
+        show.after(3000, () => stage.faceFront());
+      }
+    });
+    plan();
+  }
   function drop() {
     if (!holding) return;
     holding = false;
@@ -329,7 +528,7 @@ export async function roam(
       else {
         falling = false;
         stage.land(v / dpi);
-        plan();
+        recover();
       }
     }
     frame = requestAnimationFrame(fall);
@@ -345,6 +544,8 @@ export async function roam(
       if (
         touches.rub(performance.now(), Math.hypot(e.movementX, e.movementY))
       ) {
+        attitude.forgive();
+        show.stop();
         hoverUntil = Date.now() + 2600;
         lastTouch = Date.now();
         stage.faceFront();
@@ -363,6 +564,11 @@ export async function roam(
     "pointerdown",
     (e) => {
       if (e.button !== 0 || working) return;
+      setNotice("");
+      show.stop(false);
+      shaken = 0;
+      next = 0;
+      detector.reset(e.screenX, e.screenY, performance.now());
       pressed = true;
       lastTouch = Date.now();
       woke = sleeping;
@@ -374,7 +580,8 @@ export async function roam(
       startY = e.screenY;
       ox = x;
       oy = y;
-      holding = falling;
+      holding = falling || y < floor - 1;
+      if (holding) stage.carry(0);
       falling = false;
     },
     { signal },
@@ -388,6 +595,7 @@ export async function roam(
       if (!holding && Math.hypot(dx, dy) < 5) return;
       holding = true;
       stage.carry(e.screenX - previous);
+      if (detector.move(e.screenX, e.screenY, performance.now())) shake();
       previous = e.screenX;
       x = clamp(ox + dx * dpi, left, right);
       y = clamp(oy + dy * dpi, top, floor);
@@ -438,11 +646,15 @@ export async function roam(
         stage.nextExpression();
         plan();
       }
-      if (key === "w") run("walk");
+      if (key === "w") {
+        show.stop();
+        run("walk");
+      }
       if (key === "p") {
         const choice = pick(lastPlay, true, stage.hasTail());
         lastPlay = choice;
-        nextPlay = Date.now() + 90000 + Math.random() * 150000;
+        show.stop();
+        history.remember(choice);
         run(choice);
       }
     },
@@ -467,6 +679,9 @@ export async function roam(
     }
   }, 80);
   signal.addEventListener("abort", () => {
+    show.stop(false);
+    context.focus = false;
+    prompt("");
     clearInterval(watch);
     clearInterval(tick);
     if (start !== null || prefs.locked) {
@@ -480,5 +695,18 @@ export async function roam(
   });
   void move();
   if (prefs.monitor !== undefined && canvas.clientWidth) void relocate();
-  plan();
+  if (audition.next) {
+    const id = audition.next;
+    audition.next = "";
+    const tryPlay = (tries: number) => {
+      if (signal.aborted) return;
+      if (tries > 0 && (!available(stage, id) || sensitive())) {
+        window.setTimeout(() => tryPlay(tries - 1), 120);
+        return;
+      }
+      if (!blocked() && available(stage, id)) perform(id);
+      else plan();
+    };
+    window.setTimeout(() => tryPlay(40), 360);
+  } else plan();
 }
