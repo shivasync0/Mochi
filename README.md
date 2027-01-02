@@ -2,16 +2,18 @@
 
 Six animated desktop companions built with Three.js and Tauri for Windows.
 
-[Explore Mochi](https://mochi-desktop-pet.vercel.app) · [Windows setup guide](https://mochi-desktop-pet.vercel.app/setup) · [Beta download and checksum](https://github.com/shivasync0/Mochi/releases/tag/v0.1.3)
+[Explore Mochi](https://mochi-desktop-pet.vercel.app) · [Windows setup guide](https://mochi-desktop-pet.vercel.app/setup) · [Beta download and checksum](https://github.com/shivasync0/Mochi/releases/tag/v0.1.4) · [Privacy](https://mochi-desktop-pet.vercel.app/privacy) · [Report a bug](https://github.com/shivasync0/Mochi/issues/new)
 
-## Windows x64 public beta · 0.1.3
+## Windows x64 public beta · 0.1.4
 
-Download **Mochi_0.1.3_x64-setup.exe** from the release assets. This beta uses a local test certificate. Windows may report an unknown publisher. If installation is blocked, leave your device protections in place. Beta upgrades are manual.
+Download **Mochi_0.1.4_x64-setup.exe** (3.94 MiB) from the release assets. This beta uses a local test certificate. Windows may report an unknown publisher. If installation is blocked, leave your device protections in place. Install this version once if you have 0.1.3. From 0.1.4, the app checks the Windows beta feed and downloads signed updates. Use **Restart to update** in the tray when ready.
 
 1. Quit any running copy from the orange paw near the clock, then open the installer.
 2. Choose the red panda for all 35 animation clips and nine signature moments. The other five pets have simpler animations.
-3. Right-click your pet and select **Play**. Use **Activity settings** for sounds, movement and break reminders. Optional app reactions start off and run locally.
+3. Right-click your pet and select **Play**. Use **Activity settings** to toggle sounds, big animations, reminders or app reactions. Sounds and app reactions start off. Recognition runs locally.
 4. Choose **Start focus** from the paw menu for a 25-minute session and a five-minute break. Your pet and progress stay on this PC.
+
+Try the [browser demo](https://mochi-desktop-pet.vercel.app/pets). Select Mochi, enable 3D if prompted and drag to rotate. Try **Pet Mochi** and **Shake**, or choose **Picked up** and move quickly from side to side. See the [release audit](desktop/RELEASE-CHECK.md) for the test results and limitations.
 
 ## Run from source
 
