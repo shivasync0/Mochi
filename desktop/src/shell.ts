@@ -36,6 +36,7 @@ export function useShell(
   open: () => void,
   stage: RefObject<ReturnType<typeof mountScene> | null>,
 ) {
+  const [bookmark, mark] = useState("");
   const [visible, show] = useState(true);
   const [prefs, setPrefs] = useState({ ...preferences });
   const [screens, setScreens] = useState<{
@@ -72,6 +73,18 @@ export function useShell(
       const i = Number(id.slice(7));
       if (!screens.list[i]) return;
       preferences.monitor = displayId(screens.list[i], i);
+    }
+    if (id.startsWith("mark-")) {
+      mark(id.slice(5));
+      return;
+    }
+    if (id === "resume") {
+      const action = new CustomEvent("mochi-control", {
+        detail: "resume",
+        cancelable: true,
+      });
+      if (!window.dispatchEvent(action)) mark("");
+      return;
     }
     switch (id) {
       case "chooser":
@@ -138,5 +151,5 @@ export function useShell(
           ),
         },
       }).catch(console.error);
-  }, [chooser, timer, visible, prefs, screens]);
+  }, [chooser, timer, visible, prefs, screens, bookmark]);
 }

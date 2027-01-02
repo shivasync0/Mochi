@@ -186,7 +186,11 @@ test("focus stops roaming, yields the window, dozes once and dances at the break
     ["set_ignore_cursor_events", false],
     ["set_always_on_top", true],
   ]);
-  now = 30 * minute;
+  const resume = ()=>window.dispatchEvent(new CustomEvent("mochi-control",{detail:"resume",cancelable:true}))
+  assert.equal(resume(),false)
+  assert.equal(timer.text,"Focus 25:00")
+  assert.equal(resume(),true)
+  now = 55 * minute;
   tick();
   assert.equal(timer, null);
   key("w");

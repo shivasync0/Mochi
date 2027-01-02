@@ -297,6 +297,12 @@ export async function roam(
       const id = (e as CustomEvent<string>).detail;
       if (id === "screens" || id.startsWith("screen-")) void relocate();
       if (id === "focus") toggleTimer();
+      if (id === "resume" && !blocked()) {
+        // A bookmark is consumed only once a new session actually starts.
+        if (start !== null) cancelSession();
+        toggleTimer();
+        if (working) e.preventDefault();
+      }
       if (id === "lock") void quiet(working);
       if (id === "park" && !blocked() && !sleeping) {
         stage.faceFront();

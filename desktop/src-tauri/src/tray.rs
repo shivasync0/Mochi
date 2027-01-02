@@ -44,6 +44,7 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
 #[derive(serde::Deserialize)]
 pub struct Panel {
     screens: Vec<String>,
+    bookmark: String,
     chooser: bool,
     timer: bool,
     locked: bool,
@@ -133,6 +134,26 @@ pub async fn desktop_menu(app: AppHandle, panel: Panel) -> Result<(), String> {
                     "Stay here"
                 },
             );
+        let choices = [
+            ("page", "Review the last page"),
+            ("problem", "Try one problem"),
+            ("test", "Run the test"),
+            ("fix", "Check the fix"),
+        ];
+        if let Some((_, text)) = choices.iter().find(|(id, _)| *id == panel.bookmark) {
+            menu = menu.text("resume", format!("Resume · {text}  (25 min)"));
+        }
+        let mut marks = SubmenuBuilder::new(&app, "Task bookmark");
+        for (id, text) in choices {
+            let label = if id == panel.bookmark {
+                format!("✓ {text}")
+            } else {
+                text.to_string()
+            };
+            marks = marks.text(format!("mark-{id}"), label);
+        }
+        marks = marks.separator().text("mark-", "Clear bookmark");
+        menu = menu.item(&marks.build().map_err(|e| e.to_string())?);
         if !panel.screens.is_empty() {
             let mut screens = SubmenuBuilder::new(&app, "Move to display");
             for (i, label) in panel.screens.iter().enumerate() {
