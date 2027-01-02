@@ -51,7 +51,19 @@ export function StudyPet({
     if (live) stage?.play(action);
   }, [stage, live, action]);
   useEffect(() => {
-    if (live) stage?.visible(playing);
+    if (!live || !stage) return;
+    if (playing) {
+      stage.visible(true);
+      return;
+    }
+    // A WebGL resize clears the buffer. Paint one frame after loading or
+    // resizing a paused pet, without leaving the animation loop running.
+    const observer = new ResizeObserver(() => {
+      stage.visible(true);
+      stage.visible(false);
+    });
+    observer.observe(canvas.current!);
+    return () => observer.disconnect();
   }, [stage, live, playing]);
 
   return (
