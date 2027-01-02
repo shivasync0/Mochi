@@ -2,7 +2,7 @@
 
 Six animated desktop companions built with Three.js and Tauri for Windows.
 
-![Mochi, Byte, Noodle, Pip, Ziggy and Ember](companions.png)
+
 
 ## Try the prototype
 
