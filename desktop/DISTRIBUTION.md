@@ -1,8 +1,17 @@
 # Windows beta distribution
 
-The [0.1.3 public beta](https://github.com/shivasync0/Mochi/releases/tag/v0.1.3) is a Windows x64 prerelease signed with the local test certificate. Windows may show an unknown publisher warning. Leave system protections in place if installation is blocked. The release includes a checksum and third-party notices. Beta upgrades are manual.
+The [0.1.4 public beta](https://github.com/shivasync0/Mochi/releases/tag/v0.1.4) is a Windows x64 prerelease signed with the local test certificate. Windows may show an unknown publisher warning. Leave system protections in place if installation is blocked. The release includes a checksum and third-party notices. Users of 0.1.3 need a one-time manual upgrade.
 
-Running the packaging script creates local files only. Publication is a separate step. Keep local configuration, test keys, packs and the staged updater manifest out of the public beta.
+Running the packaging script creates local files only. Publication is a separate step. Keep private keys, local configuration, test packs and test manifests out of Git and the public releases.
+
+## Windows beta channel
+
+1. On the Windows signing machine, run `npm run package:beta` in `desktop`. The local beta pack and updater signing keys are separate from the test keys. The script stops if they are missing or the updater public key differs from `beta-updater.pub`. Back up the beta keys in protected storage. Losing the updater key requires a manual migration.
+2. Check the installer certificate, the detached Tauri signature, the signed version and the tampered-file rejection. The package script performs these checks. Record the installer SHA-256 and exact file size.
+3. Publish the versioned installer, its `.sig`, `SHA256SUMS.txt` and notices to an explicitly labeled GitHub prerelease. Verify that an anonymous download matches. Preserve the old versioned installers.
+4. The separate `windows-beta` prerelease serves [latest.json](https://github.com/shivasync0/Mochi/releases/download/windows-beta/latest.json). Publish only the verified manifest from `target/beta-distribution` there. Its signature authenticates the installer and version. Keep the stable channel separate.
+5. In GitHub Actions, run **Check Windows beta installation** on main with the version and SHA-256. It runs on a fresh hosted Windows runner. It upgrades 0.1.3 using the NSIS update switch and verifies the application, protocol registration and removal. A future beta is needed to demonstrate an actual in-app upgrade from 0.1.4.
+6. Update the website pins and run the checks in [website/README.md](../website/README.md). Validate the live site with `node tests/public-beta.mjs` from `website` after deployment.
 
 ## 1. Desktop controls
 
@@ -69,7 +78,7 @@ An ordinary web page cannot reliably determine whether this NSIS handler is inst
 
 ## Pack format and trust
 
-Only `https://github.com/shivasync0/Mochi/releases/latest/download` supplies the manifest and new pet packs. Release downloads can redirect to the same repository's release paths and GitHub's HTTPS release asset CDN. A deep link cannot provide an origin, version, file name or command.
+The stable release asset path `https://github.com/shivasync0/Mochi/releases/latest/download` supplies additional signed pet packs. The Windows beta updater uses its own manifest address above. Release downloads can redirect to the same repository's release paths and GitHub's HTTPS release asset CDN. A deep link cannot provide an origin, version, file name or command.
 
 The six bundled pets are already installed. Selecting one needs no network. For an absent pet, the native app requests `pet-<id>.mochi`. Each file has a base64 signature line followed by signed version-1 JSON with an ID, config, optional GLB and optional WebP portrait. The build tool reads only those three files from each character folder. Its detached signature is already in the pack. No executable entry point or archive extraction is supported.
 
